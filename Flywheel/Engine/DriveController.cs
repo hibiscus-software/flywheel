@@ -31,6 +31,17 @@ public class DriveController
     /// <summary>-1..1 steering input, eased so the front axle swings instead of snapping.</summary>
     public float Steer;
 
+    /// <summary>False = out of gear: the engine runs (crank, flywheel, governor turn) but the road
+    /// wheels are free, so it idles in place. W or S opens the throttle and revs it up.</summary>
+    public bool InGear = true;
+    /// <summary>0..1 throttle opening while out of gear, eased like speed.</summary>
+    public float Revs;
+    /// <summary>Whether the boiler had driving pressure at the last step.</summary>
+    public bool Powered { get; private set; }
+
+    /// <summary>Below this speed (blocks/s) the gears can be changed.</summary>
+    public const float ShiftSpeed = 0.1f;
+
     public DriveController(EngineConfig config) { Config = config; }
 
     public bool CanDrive(float pressure) => pressure > 0f && pressure >= Config.MinDrivePressure;
@@ -38,8 +49,27 @@ public class DriveController
     /// <summary>Speed ceiling at this pressure: pressure is the throttle limit.</summary>
     public float TopSpeedAt(float pressure) => CanDrive(pressure) ? Config.TopSpeed * pressure : 0f;
 
-    /// <summary>|speed| / configured top speed, 0..1. Used as the boiler's steam demand.</summary>
-    public float Throttle => Math.Min(1f, Math.Abs(Speed) / Config.TopSpeed);
+    /// <summary>0..1 steam demand on the boiler: |speed| / top speed in gear, the engine's revs out
+    /// of gear (an idling engine still uses steam).</summary>
+    public float Throttle => InGear ? Math.Min(1f, Math.Abs(Speed) / Config.TopSpeed) : NeutralRevs;
+
+    /// <summary>Out of gear: crank speed as a fraction of its full-speed rate. Ticks over at
+    /// <see cref="EngineConfig.IdleRevs"/> with the throttle shut, up to 1 wide open; 0 in gear
+    /// or without driving pressure.</summary>
+    public float NeutralRevs => InGear || !Powered ? 0f : Config.IdleRevs + (1f - Config.IdleRevs) * Revs;
+
+    /// <summary>Gears only change with the engine (nearly) stopped.</summary>
+    public bool CanShift => Math.Abs(Speed) < ShiftSpeed;
+
+    /// <summary>Put the engine in or out of gear. Refused (false) while moving.</summary>
+    public bool SetGear(bool inGear)
+    {
+        if (inGear == InGear) return true;
+        if (!CanShift) return false;
+        InGear = inGear;
+        Revs = 0f;
+        return true;
+    }
 
     public void Step(float dt, DriveInput input, float pressure)
     {
@@ -47,6 +77,19 @@ public class DriveController
         var c = Config;
         float top = TopSpeedAt(pressure);
         bool powered = CanDrive(pressure);
+        Powered = powered;
+
+        if (!InGear)
+        {
+            // Out of gear: W or S opens the throttle (pressure caps it, like top speed); the
+            // wheels roll free, so any speed left coasts away and steering still follows it.
+            bool open = powered && (input.Forward || input.Backward);
+            float revTarget = open ? Math.Min(1f, pressure) : 0f;
+            Revs = MoveToward(Revs, revTarget, c.Accel / c.TopSpeed * dt);
+            Speed = MoveToward(Speed, 0f, c.CoastDecel * dt);
+            UpdateSteering(dt, input);
+            return;
+        }
 
         float target;
         bool throttling;
@@ -66,11 +109,16 @@ public class DriveController
             Speed = MoveToward(Speed, 0f, c.CoastDecel * dt);
         }
 
-        // Steering: eased input, yaw rate proportional to speed, so no turning in place.
-        // Signed speed means reversing with left lock swings the nose right, like a real axle.
+        UpdateSteering(dt, input);
+    }
+
+    /// <summary>Eased steering input; yaw rate proportional to speed, so no turning in place.
+    /// Signed speed means reversing with left lock swings the nose right, like a real axle.</summary>
+    private void UpdateSteering(float dt, DriveInput input)
+    {
         float steerTarget = (input.Left ? 1f : 0f) - (input.Right ? 1f : 0f);
         Steer = MoveToward(Steer, steerTarget, 3f * dt);
-        YawRateDeg = c.TurnRate * Steer * (Speed / c.TopSpeed);
+        YawRateDeg = Config.TurnRate * Steer * (Speed / Config.TopSpeed);
     }
 
     public void Stop()

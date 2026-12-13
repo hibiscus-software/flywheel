@@ -41,6 +41,10 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
     public const string AttrTargetTemp = "fw-targettemp";
     public const string AttrSteer = "fw-steer";
     public const string AttrFirebox = "fw-firebox";
+    /// <summary>Bool, default true. Saved, and synced so every client simulates the same gear.</summary>
+    public const string AttrInGear = "fw-ingear";
+    /// <summary>Out-of-gear crank revs (DriveController.NeutralRevs) for spectators' animation.</summary>
+    public const string AttrRevs = "fw-revs";
 
     private const int PublishIntervalMs = 250;
     private const int AmbientIntervalMs = 5000;
@@ -61,6 +65,7 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
     private long lastAmbientMs = -AmbientIntervalMs;
     private float ambientC = 20f;
     private float lastPublishedSteer;
+    private float lastPublishedRevs;
     private float pubWater = -1f, pubTemp = -1000f, pubFuel = -1f;
     private float pubFire = -1f, pubLoad = -1f, pubRelief = -1f;
     private GuiDialogBoiler dialog;
@@ -137,8 +142,10 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
     private float SteamFire() =>
         Boiler.IsBurning ? GameMath.Clamp(Boiler.TargetTempC / Config.MaxTempC, 0f, 1f) : 0f;
 
-    /// <summary>0..1 work load: throttle while moving. Tow load joins this when implements land.</summary>
-    private float SteamLoad() => Math.Abs(Drive.Speed) > 0.02f ? Math.Abs(Drive.Throttle) : 0f;
+    /// <summary>0..1 work load: throttle while moving, or the revs while running out of gear.
+    /// Tow load joins this when implements land.</summary>
+    private float SteamLoad() => !Drive.InGear ? Drive.NeutralRevs
+        : Math.Abs(Drive.Speed) > 0.02f ? Math.Abs(Drive.Throttle) : 0f;
 
     /// <summary>Pressure as a fraction of the relief setting: valves lift at 1, reseat at 0.91.</summary>
     private float SteamRelief() => Boiler.ReliefFraction(Boiler.TempC, Boiler.WaterL, Config.ReliefTempC);
@@ -240,6 +247,14 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
         ?? WatchedAttributes.GetFloat(SteamVehicle.PressureKey, 0f) >= SteamData.OpenAt;
     public float Pressure => Boiler.PressureFor(TempC, WaterL, Config.WorkingTempC);
 
+    /// <summary>False while out of gear (idling in place). Server-owned, synced.</summary>
+    public bool InGear => WatchedAttributes.GetBool(AttrInGear, true);
+
+    /// <summary>Out-of-gear crank speed (0..1 of full rate) to animate: live for the driver,
+    /// synced for everyone else; 0 in gear.</summary>
+    public float VisualNeutralRevs =>
+        InGear ? 0f : capi != null && IsLocalPlayerController ? Drive.NeutralRevs : WatchedAttributes.GetFloat(AttrRevs, 0f);
+
     /// <summary>Steering to show on the front axle: live input for the driver, synced for everyone else.</summary>
     public float VisualSteer =>
         capi != null && IsLocalPlayerController ? Drive.Steer : WatchedAttributes.GetFloat(AttrSteer, 0f);
@@ -282,6 +297,13 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
         {
             lastPublishedSteer = Drive.Steer;
             WatchedAttributes.SetFloat(AttrSteer, Drive.Steer);
+        }
+
+        float revs = Drive.NeutralRevs;
+        if (Math.Abs(revs - lastPublishedRevs) > 0.03f || (revs == 0f && lastPublishedRevs != 0f))
+        {
+            lastPublishedRevs = revs;
+            WatchedAttributes.SetFloat(AttrRevs, revs);
         }
 
         FlywheelModSystem.Debug(Api, "engine {0}: water={1:0.0}L temp={2:0}C p={3:0.00} fuel={4:0.0}s speed={5:0.00} ev={6}",
@@ -343,6 +365,7 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
         {
             input = new DriveInput { Forward = c.Forward, Backward = c.Backward, Left = c.Left, Right = c.Right };
         }
+        Drive.InGear = InGear;
         Drive.Step(dt, input, Pressure);
 
         bool authoritative = sapi != null ? seat == null : IsLocalPlayerController;
@@ -371,6 +394,23 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
         Pos.Motion.Z = fwd.Z * perTick;
 
         if (authoritative) TryStepUp();
+    }
+
+    /// <summary>Server: the driver asked to change gear (hotkey). Only from (nearly) standing.</summary>
+    public void ToggleGear(IServerPlayer player)
+    {
+        if (sapi == null || Controller == null || Controller.EntityId != player.Entity?.EntityId) return;
+        bool wantInGear = !InGear;
+        Drive.InGear = InGear;
+        if (!Drive.SetGear(wantInGear))
+        {
+            player.SendIngameError("flywheel-shift-moving", Lang.Get("flywheel:msg-shift-moving"));
+            return;
+        }
+        WatchedAttributes.SetBool(AttrInGear, wantInGear);
+        player.SendMessage(GlobalConstants.GeneralChatGroup,
+            Lang.Get(wantInGear ? "flywheel:msg-in-gear" : "flywheel:msg-out-of-gear"), EnumChatType.Notification);
+        World.PlaySoundAt(new AssetLocation("game:sounds/block/heavymetal-hit"), this, null, true, 12f, 0.5f);
     }
 
     /// <summary>World direction the model's +X (front) points at for a given yaw.</summary>
@@ -643,6 +683,7 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
         sb.AppendLine(Lang.Get("flywheel:info-water", WaterL, Config.WaterCapacityL));
         sb.AppendLine(Lang.Get("flywheel:info-temp", TempC));
         sb.AppendLine(Lang.Get("flywheel:info-pressure", Pressure * 100f));
+        if (!InGear) sb.AppendLine(Lang.Get("flywheel:info-out-of-gear"));
         return sb.ToString();
     }
 
@@ -653,9 +694,10 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
     public string DescribeState()
     {
         return string.Format(
-            "{0}: water {1:0.0}/{2:0} L, temp {3:0} °C, pressure {4:0}%, fire {5} ({6:0.0}/{7:0.0} s), speed {8:0.00} b/s, ambient {9:0} °C",
+            "{0}: water {1:0.0}/{2:0} L, temp {3:0} °C, pressure {4:0}%, fire {5} ({6:0.0}/{7:0.0} s), speed {8:0.00} b/s, {10}, ambient {9:0} °C",
             Code, WaterL, Config.WaterCapacityL, TempC, Pressure * 100f,
-            CurrentFuelCode ?? "out", FuelTimer, FuelTimerTotal, Drive.Speed, ambientC);
+            CurrentFuelCode ?? "out", FuelTimer, FuelTimerTotal, Drive.Speed, ambientC,
+            InGear ? "in gear" : $"out of gear, revs {Drive.NeutralRevs:0.00}");
     }
 
     public void DebugSetWater(float litres)

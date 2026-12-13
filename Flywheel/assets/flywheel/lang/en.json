@@ -34,8 +34,13 @@
 	"help-boiler": "Open boiler",
 	"help-pickup": "Pick up",
 	"hotkey-boiler": "Traction engine: open boiler",
+	"hotkey-gear": "Traction engine: in / out of gear",
 
 	"msg-boiled-dry": "The boiler has run dry! The fire went out.",
+	"msg-out-of-gear": "Out of gear: the engine idles in place. W or S revs it up. Press N again to engage.",
+	"msg-in-gear": "In gear: W drives, S brakes and reverses.",
+	"msg-shift-moving": "Stop the engine before changing gear.",
+	"info-out-of-gear": "Out of gear (idling)",
 	"msg-water-only": "Only fresh water can go in the boiler.",
 	"msg-one-container": "Pour from one container at a time.",
 	"msg-boiler-full": "The boiler is full.",

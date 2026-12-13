@@ -4,6 +4,8 @@
  * root directory of this project.
  */
 
+using System;
+
 namespace Flywheel.Engine;
 
 /// <summary>
@@ -42,6 +44,9 @@ public class EngineConfig
     public float TurnRate = 45f;
     /// <summary>Pressure (0..1) below which the engine won't drive.</summary>
     public float MinDrivePressure = 0.25f;
+    /// <summary>Out of gear with the throttle shut, the crank ticks over at this fraction (0..1)
+    /// of its full-speed rate.</summary>
+    public float IdleRevs = 0.25f;
     /// <summary>Highest ledge (blocks) the engine climbs on its own.</summary>
     public float StepHeight = 1.0f;
 
@@ -87,6 +92,7 @@ public class EngineConfig
         if (CoastDecel <= 0f) CoastDecel = 0.01f;
         if (ReliefTempC <= WorkingTempC) ReliefTempC = WorkingTempC + 15f;
         if (ReliefWaterUse < 0f) ReliefWaterUse = 0f;
+        IdleRevs = Math.Clamp(IdleRevs, 0f, 1f);
         if (Length < 0.5f) Length = 0.5f;
         if (Width < 0.5f) Width = 0.5f;
         if (BodyHeight < 0.5f) BodyHeight = 0.5f;
@@ -103,7 +109,7 @@ public class EngineParts
 {
     /// <summary>Element turned about Y for steering; parents the front wheels.</summary>
     public string Steer = "Steer";
-    /// <summary>Clip for crank, rods, crosshead and governor; runs only while moving.</summary>
+    /// <summary>Clip for crank, rods, crosshead and governor; runs while moving or idling out of gear.</summary>
     public string SteamClip = "steam";
     /// <summary>Clip for the four road wheels; speed follows ground speed.</summary>
     public string TravelClip = "travel";

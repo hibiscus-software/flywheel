@@ -26,6 +26,13 @@ public class OpenBoilerPacket
     [ProtoMember(1)] public long EntityId;
 }
 
+/// <summary>Client to server: the driver pressed the gear hotkey.</summary>
+[ProtoContract]
+public class ToggleGearPacket
+{
+    [ProtoMember(1)] public long EntityId;
+}
+
 /// <summary>ModConfig/flywheel.json.</summary>
 public class FlywheelSettings
 {
@@ -50,6 +57,7 @@ public class FlywheelModSystem : ModSystem
     public const string Domain = "flywheel";
     public const string ChannelName = "flywheel";
     public const string BoilerHotkey = "flywheel.boiler";
+    public const string GearHotkey = "flywheel.gear";
 
     /// <summary>Fuel whitelist for this side (client and server each have their own).</summary>
     public FuelTable Fuels { get; } = new FuelTable();
@@ -67,7 +75,9 @@ public class FlywheelModSystem : ModSystem
         api.RegisterEntityBehaviorClass("flywheelsteam", typeof(Effects.SteamVehicle));
         // Lets a rider be re-seated on the engine after a save/load.
         api.RegisterMountable(TractionEngineSeat.MountableClass, EntityRideableSeat.GetMountable);
-        api.Network.RegisterChannel(ChannelName).RegisterMessageType<OpenBoilerPacket>();
+        api.Network.RegisterChannel(ChannelName)
+            .RegisterMessageType<OpenBoilerPacket>()
+            .RegisterMessageType<ToggleGearPacket>();
 
         try
         {
@@ -147,6 +157,18 @@ public class FlywheelModSystem : ModSystem
         capi = api;
         api.Input.RegisterHotKey(BoilerHotkey, Lang.Get("flywheel:hotkey-boiler"), GlKeys.B, HotkeyType.GUIOrOtherControls);
         api.Input.SetHotKeyHandler(BoilerHotkey, _ => OpenMountedBoiler());
+        // N for neutral. Vanilla only binds Ctrl+N; G (the obvious "gear") is sit-down.
+        api.Input.RegisterHotKey(GearHotkey, Lang.Get("flywheel:hotkey-gear"), GlKeys.N, HotkeyType.MovementControls);
+        api.Input.SetHotKeyHandler(GearHotkey, _ => ToggleMountedGear());
+    }
+
+    /// <summary>Only the driver's seat shifts; the server re-checks that and the speed.</summary>
+    private bool ToggleMountedGear()
+    {
+        EntityPlayer self = capi.World.Player?.Entity;
+        if (self?.MountedOn is not { CanControl: true } seat || seat.Entity is not EntityTractionEngine engine) return false;
+        capi.Network.GetChannel(ChannelName).SendPacket(new ToggleGearPacket { EntityId = engine.EntityId });
+        return true;
     }
 
     private bool OpenMountedBoiler()
@@ -165,7 +187,9 @@ public class FlywheelModSystem : ModSystem
     public override void StartServerSide(ICoreServerAPI api)
     {
         sapi = api;
-        api.Network.GetChannel(ChannelName).SetMessageHandler<OpenBoilerPacket>(OnOpenBoilerPacket);
+        api.Network.GetChannel(ChannelName)
+            .SetMessageHandler<OpenBoilerPacket>(OnOpenBoilerPacket)
+            .SetMessageHandler<ToggleGearPacket>(OnToggleGearPacket);
         RegisterCommands(api);
     }
 
@@ -175,6 +199,11 @@ public class FlywheelModSystem : ModSystem
         // Only riders open it this way; everyone else uses sneak + right-click in range.
         if (player.Entity?.MountedOn?.Entity != engine) return;
         engine.OpenBoilerGui(player.Entity);
+    }
+
+    private void OnToggleGearPacket(IServerPlayer player, ToggleGearPacket packet)
+    {
+        if (sapi.World.GetEntityById(packet.EntityId) is EntityTractionEngine engine) engine.ToggleGear(player);
     }
 
     private void RegisterCommands(ICoreServerAPI api)

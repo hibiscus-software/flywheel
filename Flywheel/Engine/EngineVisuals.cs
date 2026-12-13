@@ -18,7 +18,7 @@ namespace Flywheel.Engine;
 /// fire loop. Smoke and steam particles belong to <see cref="SteamVehicle"/>.
 ///
 /// Everything here is derived from what every client already has: the interpolated position
-/// (ground speed) and the published steering. No extra network traffic.
+/// (ground speed), the published steering, and the gear and revs while out of gear.
 /// </summary>
 public sealed class EngineVisuals : IDisposable
 {
@@ -58,6 +58,10 @@ public sealed class EngineVisuals : IDisposable
     // =====================================================================
     //  Clips
     // =====================================================================
+
+    /// <summary>"steam" clip speed at top speed in gear: the crank's full rate.</summary>
+    private float FullCrankSpeed =>
+        engine.Config.TopSpeed * engine.Config.TravelAnimPerBlock * engine.Config.CrankPerTravel;
 
     private AnimationMetaData MetaFor(string code)
     {
@@ -109,7 +113,10 @@ public sealed class EngineVisuals : IDisposable
         prevX = engine.Pos.X; prevZ = engine.Pos.Z; havePrev = true;
 
         bool moving = Math.Abs(observedSpeed) >= StopSpeed;
-        stoppedFor = moving ? 0f : stoppedFor + dt;
+        // Out of gear the engine runs in place: the crank turns at its revs, the wheels don't.
+        float neutralRevs = engine.VisualNeutralRevs;
+        bool cranking = moving || neutralRevs > 0f;
+        stoppedFor = cranking ? 0f : stoppedFor + dt;
 
         // Road wheels: rim speed equals ground speed. The clip stays resident at speed 0 while
         // parked so the wheels keep their angle instead of easing back to the rest pose.
@@ -117,11 +124,15 @@ public sealed class EngineVisuals : IDisposable
         EnsureStarted(ref travelMeta, parts.TravelClip, travelSpeed);
         FullWeight(State(travelMeta));
 
-        // Crank: runs only while moving. Starting and stopping it (not just zeroing its speed)
-        // is what fires the cylinder-drain bursts in SteamVehicle, which watches Active.
-        if (moving)
+        // Crank: runs while moving, or while idling out of gear. Starting and stopping it (not
+        // just zeroing its speed) is what fires the cylinder-drain bursts in SteamVehicle, which
+        // watches Active. Out of gear, full revs turn it as fast as top speed in gear would.
+        if (cranking)
         {
-            EnsureStarted(ref steamMeta, parts.SteamClip, travelSpeed * engine.Config.CrankPerTravel);
+            float crankSpeed = moving
+                ? travelSpeed * engine.Config.CrankPerTravel
+                : neutralRevs * FullCrankSpeed;
+            EnsureStarted(ref steamMeta, parts.SteamClip, crankSpeed);
             FullWeight(State(steamMeta));
         }
         else if (stoppedFor >= StopDelay && steamMeta != null && engine.AnimManager.IsAnimationActive(steamMeta.Animation))
@@ -159,7 +170,7 @@ public sealed class EngineVisuals : IDisposable
         int beat = (int)(steam.CurrentFrame / SteamData.BeatFrames);
         if (lastBeat >= 0 && beat != lastBeat)
         {
-            float work = Math.Min(1f, Math.Abs(observedSpeed) / engine.Config.TopSpeed);
+            float work = Math.Min(1f, Math.Max(Math.Abs(observedSpeed) / engine.Config.TopSpeed, engine.VisualNeutralRevs));
             capi.World.PlaySoundAt(chuffSound, engine.Pos.X, engine.Pos.Y + 1, engine.Pos.Z, null,
                 0.85f + 0.3f * work, 24f, 0.25f + 0.35f * work);
         }

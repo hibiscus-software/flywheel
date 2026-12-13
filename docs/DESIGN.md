@@ -292,12 +292,30 @@ Placeholders use vanilla sounds and are set in the entity JSON under
 Each engine has at most one looping sound (the fire, while lit). Chuffs are self-disposing
 one-shots on the `steam` clip's exhaust beats, so they follow speed and match the puffs.
 
+## Out of gear (idling)
+
+`N` (hotkey `flywheel.gear`) takes the engine out of gear, or puts it back. It only works from the
+driver's seat, and only below 0.1 blocks/s, since gears change with the engine standing. The
+client sends `ToggleGearPacket`; the server checks the sender is the controller and the speed,
+then sets the saved, synced `fw-ingear` attribute. A clunk sounds and the driver gets a chat note.
+
+Out of gear, `DriveController` doesn't drive: any speed coasts away, and steering still follows
+it. W or S opens the throttle (`Revs`, eased at the same rate as speed, capped by pressure). With
+driving pressure the crank turns at `NeutralRevs` = `idleRevs` (0.25) + 0.75 · `Revs` of its
+full rate, the rate it has at top speed in gear. So the steam clip (crank, rods, crosshead,
+countershaft, governor) plays, the exhaust chuffs and puffs follow it, and the road-wheel clip
+holds still. Below driving pressure it stops. `NeutralRevs` is also the boiler's throttle (steam
+demand) and the smoke work load, so an idling engine burns steam. It keeps idling with nobody
+aboard. The server publishes the revs as `fw-revs` for other players' animation; the driver
+animates from their own simulation.
+
 ## Controls
 
 | Action | Input |
 |---|---|
 | Mount | right-click |
 | Open boiler | sneak + right-click, or `B` while riding (hotkey `flywheel.boiler`) |
+| In / out of gear | `N` while driving, only when stopped (hotkey `flywheel.gear`) |
 | Add water | right-click holding a container of water, or put it in the boiler GUI's water slot |
 | Pick up | sneak + left-click an engine nobody is riding |
 | Place | right-click a block with the item; the chimney points the way you look; needs a clear footprint |

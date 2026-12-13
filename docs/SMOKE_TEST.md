@@ -85,6 +85,21 @@ Useful: `/flywheel info`, `/flywheel boiler water 40`, `/flywheel boiler temp 20
 | B sees A drive smoothly: no rubber-banding, wheels, crank and steering animate | — | ☐ |
 | Dismount and remount: no snap-back, driving resumes normally | ☐ | ☐ |
 
+## Out of gear
+
+| Check | SP | DS |
+|---|---|---|
+| N while moving: "Stop the engine before changing gear", nothing changes | ☐ | ☐ |
+| N while stopped: clunk, "Out of gear" chat note; hover info says "Out of gear (idling)" | ☐ | ☐ |
+| Out of gear with steam: crank, rods, governor and flywheel tick over slowly, wheels still, exhaust chuffs | ☐ | ☐ |
+| Out of gear, hold W (or S): the crank speeds up to full rate over a few seconds, the engine doesn't move; release and it drops back to idle | ☐ | ☐ |
+| Out of gear, cold or below 25% pressure: nothing turns | ☐ | ☐ |
+| Get off while idling: it keeps ticking over and using water | ☐ | ☐ |
+| N again: "In gear", the crank stops, W drives normally | ☐ | ☐ |
+| Gear survives save and reload | ☐ | ☐ |
+| B sees A's engine idle and rev out of gear | — | ☐ |
+| N does nothing for a passenger, or when not on an engine | ☐ | ☐ |
+
 ## V2 art
 
 | Check | SP | DS |
