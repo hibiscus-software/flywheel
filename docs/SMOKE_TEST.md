@@ -103,6 +103,8 @@ Useful: `/flywheel info`, `/flywheel boiler water 40`, `/flywheel boiler temp 20
 | Smoke stays on the chimney in all four cardinal headings and in a moving turn | ☐ | ☐ |
 | The driver sits on the coal bunker, body and view facing the chimney, on all three sizes; the large engine has no passenger seat | ☐ | ☐ |
 | Another player sees the driver sitting, not standing | — | ☐ |
+| On mounting, the camera turns to face the chimney within about half a second, from any approach angle and on the first mount after login | ☐ | ☐ |
+| No flickering faces on spokes, hubs, gears or rims, close up and from 20 blocks away | ☐ | ☐ |
 | While driving, the wheels, crank and steering move in place: nothing lifts off or floats away from the engine | ☐ | ☐ |
 | Collision matches the visual body (F3 + wireframe entity boxes); players can't walk through the boiler | ☐ | ☐ |
 | The selection outline hugs the body at 0°, 45° and 90° headings; it doesn't select from well off the sides | ☐ | ☐ |

@@ -4,6 +4,7 @@
  * root directory of this project.
  */
 
+using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
 using Vintagestory.API.MathTools;
@@ -24,7 +25,10 @@ namespace Flywheel.Engine;
 /// Facing: vanilla takes the rider's yaw from entity yaw plus the attachment point's own
 /// RotationY. The point was authored in the art's native frame, which doesn't include the yaw
 /// pivot <see cref="EngineShape"/> wraps the model in, so we add that turn here or the rider
-/// sits facing backwards.
+/// sits facing backwards. A player's Pos.Yaw looks along (sin, cos), the opposite of the engine's
+/// Forward(yaw), so entity yaw plus that half turn faces the chimney.
+///
+/// On mount the local player's camera is turned to face forward too (see <see cref="DidMount"/>).
 /// </summary>
 public class TractionEngineSeat : EntityRideableSeat
 {
@@ -66,10 +70,30 @@ public class TractionEngineSeat : EntityRideableSeat
         }
     }
 
+    /// <summary>How long the vanilla mount push needs to settle before we aim the camera.</summary>
+    private const int FaceForwardDelayMs = 400;
+
     public override void DidMount(EntityAgent entityAgent)
     {
         base.DidMount(entityAgent);
         entityAgent.AnimManager?.StartAnimation(SitAnimation);
+
+        // The client keeps your camera yaw on mount, then pushes it by the difference between the
+        // seat's yaw and whatever mount angle it last remembered (zero on a fresh login), so you
+        // land looking in an arbitrary direction. Once that push has died out, look ahead.
+        if (entityAgent.World.Api is ICoreClientAPI capi && capi.World.Player?.Entity == entityAgent)
+        {
+            capi.Event.RegisterCallback(_ => FaceForward(capi, entityAgent), FaceForwardDelayMs);
+        }
+    }
+
+    private void FaceForward(ICoreClientAPI capi, EntityAgent rider)
+    {
+        if (Passenger != rider || rider.MountedOn != this) return;
+        float yaw = SeatPosition.Yaw;
+        capi.Input.MouseYaw = yaw;
+        rider.Pos.Yaw = yaw;
+        rider.BodyYaw = yaw;
     }
 
     public override void DidUnmount(EntityAgent entityAgent)

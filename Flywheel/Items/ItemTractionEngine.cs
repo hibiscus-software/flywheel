@@ -61,8 +61,10 @@ public class ItemTractionEngine : Item
         BlockPos pos = blockSel.Position;
         Vec3i n = blockSel.DidOffset ? new Vec3i(0, 0, 0) : blockSel.Face.Normali;
         var at = new Vec3d(pos.X + n.X + 0.5, pos.Y + n.Y, pos.Z + n.Z + 0.5);
-        // Front (chimney) points the way the player looks, so they can climb on and drive off.
-        float yaw = GameMath.Mod(byEntity.Pos.Yaw, GameMath.TWOPI);
+        // Front (chimney) points the way the player looks, footplate toward them, so they can
+        // climb on and drive off. A player's Pos.Yaw looks along (sin, cos) (level pitch is pi in
+        // GetViewVector), while our Forward(yaw) is (-sin, -cos); hence the half turn.
+        float yaw = GameMath.Mod(byEntity.Pos.Yaw + GameMath.PI, GameMath.TWOPI);
 
         EngineConfig cfg = (type.Attributes?["flywheel"]?.AsObject<EngineConfig>(null) ?? new EngineConfig()).Sanitize();
         if (!FootprintClear(byEntity.World, at, yaw, cfg))

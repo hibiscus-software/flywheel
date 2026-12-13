@@ -225,7 +225,15 @@ sitting on a block edge.
 
 Vanilla sets the rider's yaw to entity yaw plus the point's own `rotationY`. That doesn't include
 the yaw pivot, so `TractionEngineSeat.SeatPosition` adds `modelYawOffsetDeg`. Without it the
-rider's body faces the footplate.
+rider's body faces the footplate. (A player's `Pos.Yaw` looks along (sin, cos): level pitch is π
+in `GetViewVector`. That's the opposite of the engine's `Forward(yaw)` = (−sin, −cos), so entity
+yaw plus the half turn faces the chimney. Placement uses the same half turn: player yaw + π puts
+the chimney where you look.)
+
+On mount the client keeps your camera yaw, then pushes it by the difference between the seat yaw
+and the last mount angle it remembered, which is zero on a fresh login. You'd land looking
+somewhere arbitrary. `TractionEngineSeat.DidMount` waits 0.4 s for that push to die out, then
+points the local player's camera and body at the seat yaw.
 
 ### Yaw pivot and animation
 
@@ -234,6 +242,17 @@ inverse bind matrix (`inverseModelTransform`), and the source shape's were compu
 pivot. The animator multiplies each animated joint by that inverse, so stale matrices apply the
 pivot turn twice, and every moving part (wheels, crank, steering) lands in a mirrored spot in the
 air. `EngineShape` clears the caches after wrapping, and `InitForAnimations` rebuilds them.
+
+### Z-fighting
+
+The kit builds round parts (spokes, hub bosses, cogs, rim lips) from copies of one box turned about
+the axle. Neighbouring copies share their side planes and overlap, so their faces flicker; the
+kit's own ~0.005 px offsets are below depth-buffer precision. `tools/dezfight.py` (run by
+`sync_engine_art.py`) finds coplanar, overlapping, same-facing faces and pulls them apart along
+their normals in 0.05 px steps (graph colouring, at most 0.3 px). Only `from`/`to` numbers change:
+no renames, no UV changes. Animated elements and elements with attachment points never move, and
+when a parent's `from` moves its children are shifted back so they stay put.
+`python3 tools/dezfight.py --check` exits 1 if anything still z-fights.
 
 ### Collision, selection, push-out, placement
 

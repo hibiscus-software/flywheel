@@ -21,7 +21,7 @@ They don't need a game install.
 
 ## Engine art
 The engine shapes, atlases and `Flywheel/Effects/SteamData.cs` come from the art kit, which is kept out of this repo.
-After the kit is regenerated, run `python tools/sync_engine_art.py <path-to-kit>/V2` to re-import them.
+After the kit is regenerated, run `python tools/sync_engine_art.py <path-to-kit>/V2` to re-import them. It also runs `tools/dezfight.py`, which separates the overlapping faces that would otherwise flicker.
 Don't rename anything in the shapes by hand: the next sync overwrites it. See [docs/DESIGN.md](docs/DESIGN.md#engine-art-v2).
 
 ## Run / debug
