@@ -101,9 +101,9 @@ Useful: `/flywheel info`, `/flywheel boiler water 40`, `/flywheel boiler temp 20
 | An idling engine with a full fire reaches relief: both valves vent, water drops, the GUI says "safety valves blowing off", and the valves reseat once the fire is let down | ☐ | ☐ |
 | Also note whether relief happens **while driving** (expected with current numbers; see DESIGN.md open decision 5) | ☐ | ☐ |
 | Smoke stays on the chimney in all four cardinal headings and in a moving turn | ☐ | ☐ |
-| The driver sits on the coal bunker, body and view facing the chimney, on all three sizes; the large engine has no passenger seat | ☐ | ☐ |
+| The driver sits on the red seat (not the bunker behind it), body and view facing the chimney, on all three sizes; the large engine has no passenger seat | ☐ | ☐ |
 | Another player sees the driver sitting, not standing | — | ☐ |
-| On mounting, the camera turns to face the chimney within about half a second, from any approach angle and on the first mount after login | ☐ | ☐ |
+| On mounting, the camera faces the chimney straight away with no swing or flip, from any approach angle and on the first mount after login | ☐ | ☐ |
 | No flickering faces on spokes, hubs, gears or rims, close up and from 20 blocks away | ☐ | ☐ |
 | While driving, the wheels, crank and steering move in place: nothing lifts off or floats away from the engine | ☐ | ☐ |
 | Collision matches the visual body (F3 + wireframe entity boxes); players can't walk through the boiler | ☐ | ☐ |

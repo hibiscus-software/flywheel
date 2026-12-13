@@ -186,7 +186,7 @@ the engine, and so at the steering end.
 | `Steer` (`parts.steer`) | element; pivot on the turntable, parents both front wheels | turned about +Y by code (`fw-steer` pose clip, positive = left, ±`steerVisualDeg`) |
 | `travel` (`parts.travelClip`) | clip: `RearNear`, `RearFar`, `FrontNear`, `FrontFar` | road wheels |
 | `steam` (`parts.steamClip`) | clip: crankshaft (flywheel is its child), rods, crossheads, governor, countershaft | crank |
-| `seat` | attachment point | driver seat (`creaturecarrier`), moved by `riderOffset` (see Seat) |
+| `seat` | attachment point | driver seat (`creaturecarrier`), on top of the `Seat` cushion (see Seat) |
 | `exhaust`, `drainnear`/`drainfar`, `valvenear`/`valvefar` | attachment points | mirrored in `SteamData.cs`; the effects use those copies |
 | `drawpin` | attachment point | reserved for implements |
 | `fill`, `firedoor`, `steer`, `driveaxle` | attachment points | not used yet |
@@ -214,10 +214,11 @@ The animator advances frames at `30 × dt × AnimationSpeed`; negative plays bac
 
 ### Seat
 
-The art has no seat element, and the `seat` point floats 0.86 blocks above the footplate, so a
-rider placed there stood on top of the coal bunker. The seat's `riderOffset` (blocks, +X
-forward) moves the rider onto the front edge of the bunker: small (−0.19, −0.22), medium
-(−0.22, −0.17), large (−0.25, −0.10). The rider sits in the player's `sitboatidle` pose, facing
+The `seat` point is on top of the `Seat` cushion element in every size: small (0.90, 1.314),
+cushion x 0.76–1.04, top 1.314. `riderOffset` is therefore zero. Beware its frame: it's applied
+after `RotateY(yaw + π/2)`, where +X is the art's native −X, so the pivot doesn't flip it. The
+0.1.2 offsets (x −0.19…−0.25) assumed the opposite and pushed the rider back onto the bunker lip.
+The rider sits in the player's `sitboatidle` pose, with the butt at the entity origin, facing
 the chimney. `TractionEngineSeat` starts that animation and reports it as the seat's suggested
 animation, because vanilla only does that for animal rideables. Don't use `sitflooredge`: it plays
 the `sitidle` clip, which the player's floor-sitting logic stops every tick unless the player is
@@ -230,10 +231,12 @@ in `GetViewVector`. That's the opposite of the engine's `Forward(yaw)` = (−sin
 yaw plus the half turn faces the chimney. Placement uses the same half turn: player yaw + π puts
 the chimney where you look.)
 
-On mount the client keeps your camera yaw, then pushes it by the difference between the seat yaw
-and the last mount angle it remembered, which is zero on a fresh login. You'd land looking
-somewhere arbitrary. `TractionEngineSeat.DidMount` waits 0.4 s for that push to die out, then
-points the local player's camera and body at the seat yaw.
+In first person the client keeps your camera yaw on mount, then pushes it by the difference
+between the seat yaw and the last mount angle it remembered (`ClientMain.prevMountAngles`, zero on
+a fresh login). You'd land looking somewhere arbitrary and then get swung around.
+`TractionEngineSeat.DidMount` sets that field to the seat yaw (by reflection) and points the local
+player's camera and body ahead immediately, so there's no swing. If the field ever disappears, it
+falls back to pointing ahead after 0.4 s, once the swing has settled.
 
 ### Yaw pivot and animation
 
