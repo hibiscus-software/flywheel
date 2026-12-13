@@ -196,18 +196,20 @@ server's animation sync drops client-started clips that lack it). Each engine cl
 metadata before retuning `AnimationSpeed`: the type's copy is shared by every engine of that size.
 The animator advances frames at `30 × dt × AnimationSpeed`; negative plays backwards.
 
-- **`travel`:** `AnimationSpeed = groundSpeed × travelAnimPerBlock`, signed, from the observed
-  speed along the heading (so a spectator's wheels match too). `travelAnimPerBlock` =
-  frames ÷ (30 × 2π × rear radius × rear turns), so the rims don't skid. Below 0.02 blocks/s
-  the speed is 0. **Deviation:** the clip stays started at speed 0 while parked instead of
-  being stopped: stopping would ease the wheels back to the rest pose, and a restart would snap
-  them back to frame 0.
-- **`steam`:** started when the engine starts moving and stopped when it stops (after 0.25 s
-  below 0.02 blocks/s, so interpolation jitter can't fire stop and start bursts back to back),
-  because `SteamVehicle` watches `Active` for the cylinder-drain bursts.
-  `AnimationSpeed = travel speed × crankPerTravel`, signed. On stop, the running state is
-  retired at once: a fading crank at partial weight pulls the rods off their pins, and a repeat
-  clip that never wrapped would never retire. The crank returns to its rest pose.
+- **`travel`:** rolled by distance, as the 2.1 animation guide (p.5) prescribes. The clip sits
+  at speed 0 and `EngineVisuals` advances `CurrentFrame` by the signed distance actually moved
+  along the heading this frame × 30 × `travelAnimPerBlock`, wrapped to the clip length. This is
+  measured from the (interpolated) position, so it's after collisions and slopes, and a
+  spectator's wheels match too. `travelAnimPerBlock` = frames ÷ (30 × 2π × rear radius × rear
+  turns), so the rims don't skid, don't spin against a wall, and keep their angle while parked.
+  Jumps over 2 blocks in a frame are teleports and are ignored.
+- **`steam`:** started the first time the crank turns (moving, or out of gear with steam),
+  with `AnimationSpeed = smoothed ground speed × travelAnimPerBlock × crankPerTravel`, signed (or
+  the out-of-gear revs). When the engine stops (0.25 s below 0.02 blocks/s, so interpolation
+  jitter can't fire stop and start bursts back to back) the clip is **held at speed 0**, never
+  stopped: stopping retires the state and snaps crank, rods and governor back to frame 0. The
+  2.1 `SteamVehicle` counts an active clip at speed 0 as stopped, so the cylinder drains still
+  fire on every start and stop.
 - Both clips are held at full weight (no ease-in) for the same linkage reason.
 - Exhaust beats (particles) and chuffs (sound) both come from the `steam` clip's frame: one
   per 16 frames, four per 64-frame cycle.
@@ -257,6 +259,27 @@ steering clip, to version 0, which rotates about `rotationOrigin`. For parts tha
 both versions build the same matrix (base rotations and scale 1), so the static model, the yaw
 pivot and the attachment points don't move. The animator uses the highest version among running
 clips for the whole skeleton, so all clips must agree.
+
+### Motion kit 2.1 review
+
+The kit (`Traction_Engines_2.1_Motion_Kit.zip`, `Animation_Guide.pdf`) was checked against this
+integration:
+
+- **Shapes:** identical to V2 except both clips are `version: 0`. Same elements, keyframes and
+  textures. `EngineShape` already forces version 0 at runtime, so the result is the same; a
+  re-sync with `sync_engine_art.py` would only change that number in the files.
+- **Linkage:** with version 0 and the de-z-fought shapes, the rod big ends stay on their
+  crankpins at every steam keyframe on all sizes (gap 0, matching the kit's "< 0.000001 at
+  keys"), and the wheel hubs don't drift.
+- **Rates:** `travelAnimPerBlock` matches the guide's frames ÷ (30 × D) for all sizes (0.580,
+  0.407, 0.351). `crankPerTravel` 2.15 matches the Running preset (steam 0.86 ÷ travel 0.40).
+- **Clip setup:** both clips are `blendMode: Add`, as in the kit's entity fragments. The
+  emitter's `yawOffsetDegrees` 270 equals the kit's −90.
+- **Adopted from 2.1:** a speed-0 clip counts as stopped (`SteamVehicle`); the crank is held,
+  not stopped; wheels roll by distance.
+- **Not adopted:** the fragments list water capacities of 50/100/200 L and the README a
+  different size table. Flywheel keeps its own boiler numbers (40/80/150 L), per the original
+  handoff.
 
 ### Z-fighting
 

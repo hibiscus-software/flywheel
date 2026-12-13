@@ -24,6 +24,8 @@ public sealed class EngineVisuals : IDisposable
 {
     /// <summary>Below this ground speed (blocks/s) the engine counts as stopped.</summary>
     private const float StopSpeed = 0.02f;
+    /// <summary>A bigger jump in one frame (blocks) is a teleport, not travel.</summary>
+    private const float MaxStep = 2f;
     /// <summary>How long it must stay below <see cref="StopSpeed"/> before the crank stops, so
     /// interpolation jitter doesn't fire a stop/start drain burst pair.</summary>
     private const float StopDelay = 0.25f;
@@ -101,14 +103,16 @@ public sealed class EngineVisuals : IDisposable
         if (dt <= 0f || engine.AnimManager?.Animator == null) return;
         EngineParts parts = engine.Config.Parts;
 
-        // Observed ground speed along our heading: works the same for the driver, a passenger
-        // and a spectator watching the interpolated position.
+        // Ground distance moved along our heading this frame, after collisions and slopes:
+        // works the same for the driver, a passenger and a spectator watching the interpolated
+        // position. Its smoothed rate is the observed speed.
+        float moved = 0f;
         if (havePrev)
         {
             Vec3f fwd = EntityTractionEngine.Forward(engine.Pos.Yaw);
-            float v = (float)(((engine.Pos.X - prevX) * fwd.X + (engine.Pos.Z - prevZ) * fwd.Z) / dt);
-            if (Math.Abs(v) > 20f) v = 0f; // teleport
-            observedSpeed += (v - observedSpeed) * Math.Min(1f, dt * 8f);
+            moved = (float)((engine.Pos.X - prevX) * fwd.X + (engine.Pos.Z - prevZ) * fwd.Z);
+            if (Math.Abs(moved) > MaxStep) moved = 0f; // teleport
+            observedSpeed += (moved / dt - observedSpeed) * Math.Min(1f, dt * 8f);
         }
         prevX = engine.Pos.X; prevZ = engine.Pos.Z; havePrev = true;
 
@@ -118,30 +122,35 @@ public sealed class EngineVisuals : IDisposable
         bool cranking = moving || neutralRevs > 0f;
         stoppedFor = cranking ? 0f : stoppedFor + dt;
 
-        // Road wheels: rim speed equals ground speed. The clip stays resident at speed 0 while
-        // parked so the wheels keep their angle instead of easing back to the rest pose.
-        float travelSpeed = moving ? observedSpeed * engine.Config.TravelAnimPerBlock : 0f;
-        EnsureStarted(ref travelMeta, parts.TravelClip, travelSpeed);
-        FullWeight(State(travelMeta));
+        // Road wheels roll by the distance actually moved (art guide p.5): the clip sits at
+        // speed 0 and we advance its frame ourselves, so the rims never slip against the ground,
+        // never spin against a wall, and keep their angle while parked. TravelAnimPerBlock is
+        // clipFrames / (30 * loop distance), so 30 * it is frames per block.
+        EnsureStarted(ref travelMeta, parts.TravelClip, 0f);
+        RunningAnimation travel = State(travelMeta);
+        if (travel != null)
+        {
+            travel.CurrentFrame = GameMath.Mod(travel.CurrentFrame + moved * 30f * engine.Config.TravelAnimPerBlock,
+                travel.Animation.QuantityFrames);
+            FullWeight(travel);
+        }
 
-        // Crank: runs while moving, or while idling out of gear. Starting and stopping it (not
-        // just zeroing its speed) is what fires the cylinder-drain bursts in SteamVehicle, which
-        // watches Active. Out of gear, full revs turn it as fast as top speed in gear would.
+        // Crank: runs while moving, or while idling out of gear; out of gear, full revs turn it
+        // as fast as top speed in gear would. On stop it's held where it is at speed 0, never
+        // stopped: stopping a clip snaps crank, rods and governor back to frame 0. SteamVehicle
+        // counts a zero-speed clip as stopped, so the cylinder drains still fire on start/stop.
         if (cranking)
         {
             float crankSpeed = moving
-                ? travelSpeed * engine.Config.CrankPerTravel
+                ? observedSpeed * engine.Config.TravelAnimPerBlock * engine.Config.CrankPerTravel
                 : neutralRevs * FullCrankSpeed;
             EnsureStarted(ref steamMeta, parts.SteamClip, crankSpeed);
-            FullWeight(State(steamMeta));
         }
-        else if (stoppedFor >= StopDelay && steamMeta != null && engine.AnimManager.IsAnimationActive(steamMeta.Animation))
+        else if (stoppedFor >= StopDelay && steamMeta != null)
         {
-            engine.AnimManager.StopAnimation(steamMeta.Animation);
-            // Retire it now rather than easing out: a fading crank at partial weight breaks the
-            // linkage, and a repeat clip that never wrapped would otherwise never retire.
-            State(steamMeta)?.Stop();
+            steamMeta.AnimationSpeed = 0f;
         }
+        FullWeight(State(steamMeta));
 
         // Steering pose.
         steerMeta ??= MetaFor(EngineShape.SteerAnim);
@@ -162,7 +171,7 @@ public sealed class EngineVisuals : IDisposable
     private void UpdateChuff()
     {
         RunningAnimation steam = State(steamMeta);
-        if (steam == null || !steam.Active)
+        if (steam == null || !steam.Active || steamMeta.AnimationSpeed == 0f)
         {
             lastBeat = -1;
             return;

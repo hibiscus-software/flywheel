@@ -60,7 +60,9 @@ namespace Flywheel.Effects
             // AnimationManager.GetAnimationState throws.
             var am=entity.AnimManager;
             var state=am==null || am.Animator==null ? null : am.GetAnimationState("steam");
-            bool run=state!=null && state.Active;
+            // 2.1 kit: a clip held at speed 0 is stopped (the engine holds the crank in place
+            // rather than stopping the clip, which would snap it back to frame 0).
+            bool run=state!=null && state.Active && state.meta!=null && state.meta.AnimationSpeed!=0;
             var a=entity.WatchedAttributes;
             emitter.Tick(dt,origin,p.Yaw+offset,velocity,
                 a.GetFloat(FireKey,0f),a.GetFloat(LoadKey,0f),
