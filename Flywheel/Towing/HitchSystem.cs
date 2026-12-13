@@ -4,6 +4,7 @@
  * root directory of this project.
  */
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Flywheel.Engine;
@@ -156,10 +157,11 @@ public class HitchSystem : ModSystem
             {
                 if (!towed.Alive) continue;
                 Vec3d eye = towed.EyeWorld();
-                double dist = pin.DistanceTo(eye);
+                double dist = Math.Sqrt((pin.X - eye.X) * (pin.X - eye.X) + (pin.Z - eye.Z) * (pin.Z - eye.Z));
                 var candidate = new HitchCandidate
                 {
                     PinToEye = dist,
+                    HeightGap = Math.Abs(pin.Y - eye.Y),
                     YawDelta = engine.Pos.Yaw - towed.Pos.Yaw,
                     EngineSpeed = engine.Drive.Speed,
                     SizesMatch = engine.Size == towed.TowSize,
@@ -190,16 +192,16 @@ public class HitchSystem : ModSystem
             player.SendIngameError("flywheel-hitch-none", Lang.Get("flywheel:msg-hitch-none"));
             return;
         }
-        player.SendIngameError("flywheel-hitch-" + near.result.ToString().ToLowerInvariant(), Reason(near.result, near.engine, near.towed));
+        player.SendIngameError("flywheel-hitch-" + near.result.ToString().ToLowerInvariant(), Reason(near.result, near.towed, near.dist));
     }
 
-    private static string Reason(HitchResult result, EntityTractionEngine engine, EntityTowable towed) => result switch
+    private static string Reason(HitchResult result, EntityTowable towed, double dist) => result switch
     {
         HitchResult.EngineBusy => Lang.Get("flywheel:msg-hitch-engine-busy"),
         HitchResult.TowedBusy => Lang.Get("flywheel:msg-hitch-towed-busy", towed.Model),
         HitchResult.Moving => Lang.Get("flywheel:msg-hitch-moving"),
         HitchResult.SizeMismatch => Lang.Get("flywheel:msg-hitch-size", towed.Model, Lang.Get("flywheel:size-" + towed.TowSize).ToLowerInvariant()),
-        HitchResult.TooFar => Lang.Get("flywheel:msg-hitch-far"),
+        HitchResult.TooFar => Lang.Get("flywheel:msg-hitch-far", dist, towed.Limits.Range),
         HitchResult.BadAngle => Lang.Get("flywheel:msg-hitch-angle"),
         _ => "",
     };

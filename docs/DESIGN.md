@@ -314,13 +314,19 @@ when a parent's `from` moves its children are shifted back so they stay put.
 - **Solid collision (WalkableEntities):** vanilla Vintage Story has no solid player-vs-entity
   collision, so without help players walk through the model. Flywheel ships optional profiles for
   the WalkableEntities mod in `assets/walkableentities/config/platforms/`. That mod reads them
-  only when installed, and then players collide with the engine and can stand on it.
+  only when installed, and then players collide with the engines and plows and can stand on them.
+  A plow's profile is its raised pose; the thin hitch tongue falls under the coverage threshold,
+  so it doesn't block an engine reversing up to the eye.
   `tools/walk_profiles.py` builds them from the shapes. Every element is put through the yaw pivot
   and the renderer's frame (local +X is forward, `RotY(yaw + 90°)`, as in WalkableEntities'
   `BoatAdapter`), then rasterised into 0.25-block columns. Each column rises from the ground to
   its tallest element, rounded up to 1/8, and equal neighbours are merged into boxes. Profiles
   match by entity code plus `requiredClass`. Re-run after art changes; `--check` exits 1 if a
   profile is stale.
+- **Getting off:** vanilla puts a dismounting rider 1 block to the side of the entity's centre,
+  inside the medium and large hulls, where the collision traps them. `TractionEngineSeat` steps
+  them off beside the footplate instead, half the width plus 0.55 out, on the side they're looking
+  toward; then the other side, then behind and ahead, each at the engine's height and ±1.
 - **Push-out:** vanilla `ellipsoidalrepulseagents` (as the sailed boat uses), an ellipse of half
   the footprint that turns with yaw, with `movable: false` so players can't shove the engine.
 - **Placement:** refused, with a message, unless thin probe columns every ≤ 0.25 blocks across
@@ -370,8 +376,11 @@ With `Mat4f.RotateY`/`Quaterniond.RotateY` (x' = x·cos θ + z·sin θ, z' = −
 
 so local +X is `Forward(yaw) = (−sin yaw, −cos yaw)`, the same `Forward` the engine drives along.
 The art (both kits) faces −X in ground-centred blocks. The engine is turned 180° by its yaw
-pivot (`modelYawOffsetDeg`, see EngineShape); the plow by its client shape's `rotateY: 180`
-(its `modelYawOffsetDeg` attribute must match, and the entity warns if not). `TowLink.FromArt`
+pivot (`modelYawOffsetDeg`, see EngineShape), and the plow by the same pivot added in
+`EntityPlow.OnTesselation`. Not the client shape's `rotateY`: the renderer applies that twice
+(once when tesselating, once in the model matrix), so `rotateY: 180` drew the plow back to front
+with its eye where the code puts the tail, and hitching measured to the wrong end. The plow warns
+if `rotateY` is set. `TowLink.FromArt`
 applies that turn, which for 180° negates X and Z. So, for the medium pair:
 
 - engine drawpin, art (2.28156, 0.5675, 0) → local (−2.28156, 0.5675, 0): behind the engine;
@@ -482,11 +491,13 @@ load (`flywheelSteamLoad`) becomes max(|throttle|, cutLoad), so the exhaust labo
 
 Hotkeys send packets; the server checks the rest. `HitchRules` (pure, tested) runs, in order:
 engine already towing, plow already hitched, engine speed ≤ 0.05, sizes match, drawpin within
-0.75 of the eye, yaws within ±35°. The closest passing pair hitches, after a `BuildOrBreak` claim
+1.5 blocks of the eye horizontally and 1 block vertically, yaws within ±35°. The handoff's 0.75
+(3D) was too tight to hit blind: the pin sits under the footplate, out of the driver's view, and
+the hitch snaps the eye onto the pin anyway. The closest passing pair hitches, after a `BuildOrBreak` claim
 check at the plow. On success the plow snaps to the pin (keeping its yaw if inside the
 articulation limit, clamped otherwise), a clank plays and the driver sees "Hitched P-3". When
 nothing passes, the pair closest to passing within 3 blocks of the pin gives its reason ("Too far
-from the plow eye", "Size mismatch: P-5 needs a large engine", "Stop the engine first", ...).
+from the plow eye: the drawpin is 2.1 blocks away, needs to be within 1.5", "Size mismatch: P-5 needs a large engine", "Stop the engine first", ...).
 Unhitching only needs the engine stopped; the plow stays as it is (a lowered plow sits lowered)
 and goes back on physics where it stands. Picking an engine up unhitches its plow.
 
@@ -506,7 +517,8 @@ recipes use iron plates and planks; icons are the entity shape with a gui transf
   K (transport) is free. All three can be rebound.
 - **Tilling under plants:** see above. The hoe itself refuses covered soil.
 - **On-foot hitching:** sneak + right-click anywhere on the plow, not only near the eye. The pin
-  still has to be within 0.75 of the eye.
+  still has to be within 1.5 of the eye.
+- **Hitch range:** 1.5 blocks horizontal plus 1 vertical, not 0.75 in 3D (see Hitching).
 - **Collision:** one hitbox per size instead of a multibox swapped by winding. The selection box
   does follow the wings.
 - **Server physics:** the self-test needs the untracked-motion path above.

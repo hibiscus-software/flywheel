@@ -24,11 +24,11 @@ PASS or FAIL; see [docs/DESIGN.md](docs/DESIGN.md#dev-tooling).
 
 ## Engine art
 The engine shapes, atlases and `Flywheel/Effects/SteamData.cs` come from the art kit, which is kept out of this repo.
-After the kit is regenerated, run `python tools/sync_engine_art.py <path-to-kit>/V2` to re-import them. It also runs `tools/dezfight.py`, which separates the overlapping faces that would otherwise flicker. Then run `python tools/walk_profiles.py` to rebuild the optional WalkableEntities collision profiles (vanilla has no solid entity collision; with that mod installed, players can't walk through the engines).
+After the kit is regenerated, run `python tools/sync_engine_art.py <path-to-kit>/V2` to re-import them. It also runs `tools/dezfight.py`, which separates the overlapping faces that would otherwise flicker. It then rebuilds the optional WalkableEntities collision profiles with `tools/walk_profiles.py` (vanilla has no solid entity collision; with that mod installed, players can't walk through the engines or plows).
 The plows come from the plow kit: `python tools/sync_plow_art.py <path-to-plow-kit>` re-imports
 their shapes, atlases, `Flywheel/Plows/PlowDimensions.cs` and the art JSON (into `docs/art/` and
 `Flywheel/assets/flywheel/config/plowart/`, which the game reads for the hitch geometry), and
-de-z-fights the shapes.
+de-z-fights the shapes and rebuilds the collision profiles.
 Don't rename anything in the shapes by hand: the next sync overwrites it. See [docs/DESIGN.md](docs/DESIGN.md#engine-art-v2).
 
 ## Run / debug

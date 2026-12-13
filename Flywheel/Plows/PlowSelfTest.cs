@@ -188,7 +188,8 @@ public sealed class PlowSelfTest
 
         var candidate = new HitchCandidate
         {
-            PinToEye = engine.DrawpinWorld().DistanceTo(plow.EyeWorld()),
+            PinToEye = Math.Sqrt(Math.Pow(engine.DrawpinWorld().X - plow.EyeWorld().X, 2) + Math.Pow(engine.DrawpinWorld().Z - plow.EyeWorld().Z, 2)),
+            HeightGap = Math.Abs(engine.DrawpinWorld().Y - plow.EyeWorld().Y),
             YawDelta = engine.Pos.Yaw - plow.Pos.Yaw,
             EngineSpeed = engine.Drive.Speed,
             SizesMatch = engine.Size == plow.TowSize,

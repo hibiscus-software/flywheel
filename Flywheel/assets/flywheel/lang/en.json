@@ -75,7 +75,7 @@
 	"msg-hitch-towed-busy": "{0} is already hitched.",
 	"msg-hitch-moving": "Stop the engine first.",
 	"msg-hitch-size": "Size mismatch: {0} needs a {1} engine.",
-	"msg-hitch-far": "Too far from the plow eye.",
+	"msg-hitch-far": "Too far from the plow eye: the drawpin is {0:0.0} blocks away, needs to be within {1:0.#}. Back up closer.",
 	"msg-hitch-angle": "Line the engine up with the plow first.",
 	"msg-hitch-claim": "You need build access here to hitch.",
 	"msg-no-implement": "Nothing is hitched. Press U near an implement to hitch it.",

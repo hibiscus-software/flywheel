@@ -346,10 +346,12 @@ public class HitchRulesTests
     [Fact]
     public void Range()
     {
-        var c = Good(); c.PinToEye = 0.76;
+        var c = Good(); c.PinToEye = 1.51;
         Assert.Equal(HitchResult.TooFar, HitchRules.Check(c, HitchLimits.Default));
-        c.PinToEye = 0.75;
+        c.PinToEye = 1.5;
         Assert.Equal(HitchResult.Ok, HitchRules.Check(c, HitchLimits.Default));
+        c.HeightGap = 1.1;
+        Assert.Equal(HitchResult.TooFar, HitchRules.Check(c, HitchLimits.Default));
     }
 
     [Fact]

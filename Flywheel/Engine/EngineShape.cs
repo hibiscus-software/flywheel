@@ -42,29 +42,7 @@ public static class EngineShape
         }
 
         Shape shape = source.Clone();
-
-        if (cfg.ModelYawOffsetDeg != 0f)
-        {
-            var pivot = new ShapeElement
-            {
-                Name = PivotName,
-                From = new double[] { 0, 0, 0 },
-                To = new double[] { 0, 0, 0 },
-                RotationOrigin = new double[] { 8, 0, 8 },  // block centre, in shape units
-                RotationY = cfg.ModelYawOffsetDeg,
-                FacesResolved = new ShapeElementFace[6],     // no faces: nothing to tesselate
-                Children = shape.Elements,
-            };
-            pivot.ResolveReferences();
-            shape.Elements = new[] { pivot };
-
-            // Clone() copies each element's cached inverse bind matrix, and the source shape's
-            // were computed without the pivot. The animator multiplies every animated joint by
-            // that inverse, so stale ones apply the pivot turn twice and fling moving parts
-            // (wheels, crank, steering) to mirrored spots. Clear them; InitForAnimations rebuilds
-            // them from the new parent chain.
-            ClearInverseTransforms(shape.Elements);
-        }
+        AddYawPivot(shape, cfg.ModelYawOffsetDeg);
 
         // Spin animated parts about their rotationOrigin. In animation version 1 the game applies
         // a keyframe rotation about the element's `from` corner instead, so every wheel, the
@@ -97,6 +75,33 @@ public static class EngineShape
             Cache.Add(source, shape);
         }
         return shape;
+    }
+
+    /// <summary>Parent every element of <paramref name="shape"/> (already a clone) to one
+    /// invisible pivot turned <paramref name="deg"/> about the block centre. Also used for the
+    /// plows, whose art faces -X like the engines'.</summary>
+    public static void AddYawPivot(Shape shape, float deg)
+    {
+        if (deg == 0f) return;
+        var pivot = new ShapeElement
+        {
+            Name = PivotName,
+            From = new double[] { 0, 0, 0 },
+            To = new double[] { 0, 0, 0 },
+            RotationOrigin = new double[] { 8, 0, 8 },  // block centre, in shape units
+            RotationY = deg,
+            FacesResolved = new ShapeElementFace[6],     // no faces: nothing to tesselate
+            Children = shape.Elements,
+        };
+        pivot.ResolveReferences();
+        shape.Elements = new[] { pivot };
+
+        // Clone() copies each element's cached inverse bind matrix, and the source shape's
+        // were computed without the pivot. The animator multiplies every animated joint by
+        // that inverse, so stale ones apply the pivot turn twice and fling moving parts
+        // (wheels, crank, steering) to mirrored spots. Clear them; InitForAnimations rebuilds
+        // them from the new parent chain.
+        ClearInverseTransforms(shape.Elements);
     }
 
     private static void ClearInverseTransforms(ShapeElement[] elements)

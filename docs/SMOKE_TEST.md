@@ -141,7 +141,7 @@ Useful: `/flywheel info` (shows the towed plow and its articulation), `/flywheel
 | No flickering faces on the plow wheels, coulters or frame | ☐ | ☐ |
 | Back the matching engine up to the eye and press `U`: it hitches ("Hitched P-3", clank), the eye sits on the drawpin, nothing pops | ☐ | ☐ |
 | Sneak + right-click the plow on foot does the same hitch / unhitch | ☐ | ☐ |
-| A mismatched size is refused ("Size mismatch: P-5 needs a large engine"); so are a moving engine ("Stop the engine first"), a far eye ("Too far from the plow eye") and a crooked approach | ☐ | ☐ |
+| A mismatched size is refused ("Size mismatch: P-5 needs a large engine"); so are a moving engine ("Stop the engine first"), a far eye ("Too far from the plow eye: the drawpin is 2.1 blocks away, needs to be within 1.5") and a crooked approach | ☐ | ☐ |
 | `U`, `L` and `K` do nothing vanilla (handbook is H, journal is J); rebinding them in the controls menu works | ☐ | ☐ |
 | Straight driving: the plow trails straight and its wheels roll at ground speed, no skid | ☐ | ☐ |
 | Turning: the plow swings about the drawpin and its tail tracks inside the engine's path | ☐ | ☐ |

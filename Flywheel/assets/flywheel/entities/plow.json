@@ -16,21 +16,21 @@
 			"*-small": {
 				"size": "small", "model": "P-1", "artAsset": "flywheel:config/plowart/small.json",
 				"modelYawOffsetDeg": 180, "maxArticulationDeg": 75,
-				"hitchRange": 0.75, "hitchAngleDeg": 35, "hitchMaxSpeed": 0.05, "hitchHintRange": 3,
+				"hitchRange": 1.5, "hitchHeightGap": 1.0, "hitchAngleDeg": 35, "hitchMaxSpeed": 0.05, "hitchHintRange": 3,
 				"lowerSeconds": 2, "foldSeconds": 3.5, "minCutSpeed": 0.05, "syncIntervalMs": 250,
 				"parts": { "lower": "lower", "fold": "fold", "travel": "travel", "work": "work", "steer": "steer", "grade": "grade" }
 			},
 			"*-medium": {
 				"size": "medium", "model": "P-3", "artAsset": "flywheel:config/plowart/medium.json",
 				"modelYawOffsetDeg": 180, "maxArticulationDeg": 75,
-				"hitchRange": 0.75, "hitchAngleDeg": 35, "hitchMaxSpeed": 0.05, "hitchHintRange": 3,
+				"hitchRange": 1.5, "hitchHeightGap": 1.0, "hitchAngleDeg": 35, "hitchMaxSpeed": 0.05, "hitchHintRange": 3,
 				"lowerSeconds": 2, "foldSeconds": 3.5, "minCutSpeed": 0.05, "syncIntervalMs": 250,
 				"parts": { "lower": "lower", "fold": "fold", "travel": "travel", "work": "work", "steer": "steer", "grade": "grade" }
 			},
 			"*-large": {
 				"size": "large", "model": "P-5", "artAsset": "flywheel:config/plowart/large.json",
 				"modelYawOffsetDeg": 180, "maxArticulationDeg": 75,
-				"hitchRange": 0.75, "hitchAngleDeg": 35, "hitchMaxSpeed": 0.05, "hitchHintRange": 3,
+				"hitchRange": 1.5, "hitchHeightGap": 1.0, "hitchAngleDeg": 35, "hitchMaxSpeed": 0.05, "hitchHintRange": 3,
 				"lowerSeconds": 2, "foldSeconds": 3.5, "minCutSpeed": 0.05, "syncIntervalMs": 250,
 				"foldedWidth": 2.88, "foldedHeight": 2.98,
 				"parts": { "lower": "lower", "fold": "fold", "travel": "travel", "work": "work", "steer": "steer", "grade": "grade" }
@@ -67,9 +67,9 @@
 		"renderer": "Shape",
 		"size": 1.0,
 		"shapeByType": {
-			"*-small": { "base": "flywheel:entity/plow/small", "rotateY": 180 },
-			"*-medium": { "base": "flywheel:entity/plow/medium", "rotateY": 180 },
-			"*-large": { "base": "flywheel:entity/plow/large", "rotateY": 180 }
+			"*-small": { "base": "flywheel:entity/plow/small" },
+			"*-medium": { "base": "flywheel:entity/plow/medium" },
+			"*-large": { "base": "flywheel:entity/plow/large" }
 		},
 		"texturesByType": {
 			"*-small": { "all": { "base": "flywheel:entity/plow/small" } },

@@ -3,7 +3,7 @@
 # licensed under the terms of the MIT license which can be found in the
 # root directory of this project.
 #
-"""Generate WalkableEntities collision profiles from the engine shapes.
+"""Generate WalkableEntities collision profiles from the engine and plow shapes.
 
 Vanilla Vintage Story has no solid player-vs-entity collision. The optional
 WalkableEntities mod adds it from per-entity box lists, read from
@@ -15,8 +15,12 @@ into boxes.
 Frame (from WalkableEntities' BoatAdapter.GetPose and the vanilla
 EntityShapeRenderer): a local point p sits at entity pos + RotY(yaw + 90deg) p,
 and the renderer draws shape point s (in pixels) at s/16 - (0.5, 0, 0.5) in
-that same rotated frame. Our EngineShape wraps the art in a yaw pivot that
-turns it modelYawOffsetDeg about (8, 0, 8), so that turn is applied here too.
+that same rotated frame. EngineShape (engines) and EntityPlow.OnTesselation
+(plows) wrap the art in a yaw pivot that turns it modelYawOffsetDeg about
+(8, 0, 8), so that turn is applied here too. Neither uses the JSON shape
+rotateY, which WalkableEntities would add to the pose.
+
+Profiles are static: a plow's is its raised, unfolded art pose.
 
 Usage: python tools/walk_profiles.py [--check]
 """
@@ -27,10 +31,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "Flywheel" / "assets"
-SHAPES = ASSETS / "flywheel" / "shapes" / "entity" / "tractionengine"
+SHAPES = ASSETS / "flywheel" / "shapes" / "entity"
 OUT = ASSETS / "walkableentities" / "config" / "platforms"
 SIZES = ["small", "medium", "large"]
-YAW_OFFSET_DEG = 180.0  # modelYawOffsetDeg in entities/tractionengine.json
+# (entity code prefix, shape folder, entity class)
+KINDS = [
+    ("tractionengine", "tractionengine", "Flywheel.Engine.EntityTractionEngine"),
+    ("plow", "plow", "Flywheel.Plows.EntityPlow"),
+]
+YAW_OFFSET_DEG = 180.0  # modelYawOffsetDeg in entities/tractionengine.json and plow.json
 CELL = 0.25             # grid step in blocks
 HEIGHT_STEP = 0.125     # heights rounded up to this
 MIN_COVER = 0.35        # fraction of a cell that must be covered to count
@@ -145,14 +154,15 @@ def boxes_for(shape):
     return boxes
 
 
-def profile(size):
-    shape = json.loads((SHAPES / f"{size}.json").read_text(encoding="utf-8"))
+def profile(kind, size):
+    code, folder, cls = kind
+    shape = json.loads((SHAPES / folder / f"{size}.json").read_text(encoding="utf-8"))
     return {
         "schemaVersion": 1,
         "entityPrefix": "",
-        "entityCodes": [f"flywheel:tractionengine-{size}"],
-        "sourceShape": f"flywheel:entity/tractionengine/{size}",
-        "requiredClass": "Flywheel.Engine.EntityTractionEngine",
+        "entityCodes": [f"flywheel:{code}-{size}"],
+        "sourceShape": f"flywheel:entity/{folder}/{size}",
+        "requiredClass": cls,
         "editedCollisionModel": False,
         "authorEditedAfterCompaction": False,
         "boxes": boxes_for(shape),
@@ -182,9 +192,9 @@ def main():
     check = "--check" in sys.argv[1:]
     stale = False
     OUT.mkdir(parents=True, exist_ok=True)
-    for size in SIZES:
-        path = OUT / f"flywheel-tractionengine-{size}.json"
-        text = render(profile(size))
+    for kind, size in ((k, z) for k in KINDS for z in SIZES):
+        path = OUT / f"flywheel-{kind[0]}-{size}.json"
+        text = render(profile(kind, size))
         old = path.read_text(encoding="utf-8") if path.exists() else None
         if old == text:
             continue

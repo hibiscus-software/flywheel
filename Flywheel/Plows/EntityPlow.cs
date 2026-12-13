@@ -64,7 +64,8 @@ public class EntityPlow : EntityTowable
     public override string Model => Config.Model;
     public override HitchLimits Limits => new HitchLimits
     {
-        Range = Config.HitchRange, MaxAngleDeg = Config.HitchAngleDeg, MaxSpeed = Config.HitchMaxSpeed,
+        Range = Config.HitchRange, MaxHeightGap = Config.HitchHeightGap,
+        MaxAngleDeg = Config.HitchAngleDeg, MaxSpeed = Config.HitchMaxSpeed,
     };
     public override double HitchHintRange => Config.HitchHintRange;
 
@@ -103,11 +104,12 @@ public class EntityPlow : EntityTowable
 
         base.Initialize(properties, api, inChunkIndex3d);
 
-        float shapeRot = properties.Client?.Shape?.rotateY ?? Config.ModelYawOffsetDeg;
-        if (Math.Abs(shapeRot - Config.ModelYawOffsetDeg) > 0.01f)
+        float shapeRot = properties.Client?.Shape?.rotateY ?? 0f;
+        if (Math.Abs(shapeRot) > 0.01f)
         {
-            api.Logger.Warning("[Flywheel] {0}: shape rotateY {1} differs from modelYawOffsetDeg {2}; the hitch will be off.",
-                Code, shapeRot, Config.ModelYawOffsetDeg);
+            api.Logger.Warning("[Flywheel] {0}: shape rotateY {1} should be 0 (the 1.22 renderer applies it twice; " +
+                "modelYawOffsetDeg turns the model instead). The plow will be drawn turned from where it works.",
+                Code, shapeRot);
         }
 
         if (capi != null)
@@ -119,6 +121,35 @@ public class EntityPlow : EntityTowable
             WatchedAttributes.RegisterModifiedListener(AttrWinding, Reconcile);
         }
         UpdateSelectionBox();
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Shape, Shape> ShapeCache = new();
+
+    /// <summary>
+    /// Turn the model by <see cref="PlowConfig.ModelYawOffsetDeg"/> with a pivot element, as the
+    /// engines do (<see cref="Flywheel.Engine.EngineShape"/>). Not the JSON <c>shape.rotateY</c>:
+    /// the 1.22 renderer applies that both when tesselating and in the model matrix, so 180
+    /// became 360 and the plow was drawn back to front: its eye where the code puts the tail.
+    /// </summary>
+    protected override void OnTesselation(ref Shape entityShape, string shapePathForLogging, ref bool shapeIsCloned)
+    {
+        if (entityShape != null && Config.ModelYawOffsetDeg != 0f)
+        {
+            Shape source = entityShape;
+            Shape prepared;
+            lock (ShapeCache)
+            {
+                if (!ShapeCache.TryGetValue(source, out prepared))
+                {
+                    prepared = source.Clone();
+                    Flywheel.Engine.EngineShape.AddYawPivot(prepared, Config.ModelYawOffsetDeg);
+                    ShapeCache.Add(source, prepared);
+                }
+            }
+            entityShape = prepared;
+            shapeIsCloned = true;
+        }
+        base.OnTesselation(ref entityShape, shapePathForLogging, ref shapeIsCloned);
     }
 
     private void Reconcile() =>

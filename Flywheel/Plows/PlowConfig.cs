@@ -28,8 +28,10 @@ public class PlowConfig
 
     // ---- towing ----
     public float MaxArticulationDeg = 75f;
-    /// <summary>Drawpin to eye distance, blocks, within which a hitch succeeds.</summary>
-    public float HitchRange = 0.75f;
+    /// <summary>Horizontal drawpin to eye distance, blocks, within which a hitch succeeds.</summary>
+    public float HitchRange = 1.5f;
+    /// <summary>Largest pin/eye height difference, blocks, for hitching.</summary>
+    public float HitchHeightGap = 1.0f;
     /// <summary>Largest engine-to-plow yaw difference, degrees, for hitching.</summary>
     public float HitchAngleDeg = 35f;
     /// <summary>Engine speed (blocks/s) above which hitching and unhitching are refused.</summary>
@@ -55,7 +57,8 @@ public class PlowConfig
     {
         if (MaxArticulationDeg < 5f) MaxArticulationDeg = 5f;
         if (MaxArticulationDeg > 89f) MaxArticulationDeg = 89f;
-        if (HitchRange <= 0f) HitchRange = 0.75f;
+        if (HitchRange <= 0f) HitchRange = 1.5f;
+        if (HitchHeightGap <= 0f) HitchHeightGap = 1.0f;
         if (HitchAngleDeg <= 0f) HitchAngleDeg = 35f;
         if (HitchMaxSpeed < 0f) HitchMaxSpeed = 0.05f;
         if (LowerSeconds <= 0f) LowerSeconds = 2f;

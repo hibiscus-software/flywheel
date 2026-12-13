@@ -118,4 +118,63 @@ public class TractionEngineSeat : EntityRideableSeat
         entityAgent.AnimManager?.StopAnimation(SitAnimation);
         base.DidUnmount(entityAgent);
     }
+
+    /// <summary>Clearance from the engine's side to the rider's centre, blocks: the player's
+    /// half width (0.3) plus a margin, so the WalkableEntities hull can't catch them.</summary>
+    private const double StepOffClearance = 0.55;
+
+    /// <summary>
+    /// Vanilla puts the rider 1 block left or right of the entity's centre, which is inside the
+    /// hull of the medium (2.3 wide) and large (3.2 wide) engines: with WalkableEntities collision
+    /// the player is then stuck in the model. Step off beside the footplate instead, clear of the
+    /// footprint, on the side the player is looking toward; then the other side, then behind and
+    /// in front. Each spot is tried at the engine's height and a block up or down.
+    /// </summary>
+    protected override void tryTeleportToFreeLocation()
+    {
+        if (Entity is not EntityTractionEngine engine || Passenger == null)
+        {
+            base.tryTeleportToFreeLocation();
+            return;
+        }
+
+        IWorldAccessor world = Passenger.World;
+        IBlockAccessor ba = world.BlockAccessor;
+        EngineConfig cfg = engine.Config;
+        double yaw = engine.Pos.Yaw;
+        var (fx, fz) = Flywheel.Towing.TowLink.Forward(yaw);
+        double lx = -fz, lz = fx; // one side; the other is its negation
+
+        // How far along the engine the seat sits (the footplate), so you step off next to it.
+        EntityPos seat = SeatPosition;
+        double along = (seat.X - engine.Pos.X) * fx + (seat.Z - engine.Pos.Z) * fz;
+        double side = cfg.Width / 2.0 + StepOffClearance;
+        double end = cfg.Length / 2.0 + StepOffClearance;
+
+        Vec3d look = EntityPos.GetViewVector(0f, Passenger.Pos.Yaw).ToVec3d();
+        double first = look.X * lx + look.Z * lz >= 0 ? 1 : -1;
+
+        var spots = new (double Along, double Lateral)[]
+        {
+            (along, first * side), (along, -first * side),
+            (0, first * side), (0, -first * side),
+            (-end, 0), (end, 0),
+        };
+        foreach (var (a, l) in spots)
+        {
+            foreach (double dy in new[] { 0.0, 1.0, -1.0 })
+            {
+                var at = new Vec3d(
+                    engine.Pos.X + fx * a + lx * l,
+                    Math.Floor(engine.Pos.Y + 0.5) + dy + 0.01,
+                    engine.Pos.Z + fz * a + lz * l);
+                Block below = ba.GetBlockRaw((int)Math.Floor(at.X), (int)Math.Floor(at.Y - 0.1), (int)Math.Floor(at.Z), BlockLayersAccess.MostSolid);
+                if (!below.SideSolid[BlockFacing.UP.Index]) continue;
+                if (world.CollisionTester.IsColliding(ba, Passenger.CollisionBox, at, false)) continue;
+                Passenger.TeleportTo(at);
+                return;
+            }
+        }
+        base.tryTeleportToFreeLocation();
+    }
 }

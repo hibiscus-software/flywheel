@@ -17,6 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dezfight  # noqa: E402
+import walk_profiles  # noqa: E402
 
 SIZES = ("small", "medium", "large")
 HEADER = ("/*\n * Copyright (C), 2026 Hibiscus Software. Some rights reserved. This work is\n"
@@ -53,6 +54,7 @@ def main() -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(HEADER + dims, encoding="utf8")
     print("dims: Flywheel/Plows/PlowDimensions.cs")
+    walk_profiles.main()
     return 0
 
 if __name__ == "__main__":
