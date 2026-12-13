@@ -5,6 +5,9 @@
 	"entity-tractionengine-small": "Small traction engine",
 	"entity-tractionengine-medium": "Traction engine",
 	"entity-tractionengine-large": "Large traction engine",
+	"item-creature-tractionengine-small": "Small traction engine",
+	"item-creature-tractionengine-medium": "Traction engine",
+	"item-creature-tractionengine-large": "Large traction engine",
 
 	"size-small": "Small",
 	"size-medium": "Medium",
