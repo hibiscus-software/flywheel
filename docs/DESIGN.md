@@ -3,8 +3,8 @@
 Drivable steam traction engines for Vintage Story 1.22.x. This file records the decisions the
 code depends on. Keep it in step with the code when a decision changes.
 
-Status: milestones M1 to M4 (engines only) are implemented. Implements, hitching, explosions,
-power take-off and final art are out of scope for now.
+Status: milestones M1 to M4 (engines only) are implemented and the final (V2) art is wired in.
+Implements, hitching, explosions and power take-off are out of scope for now.
 
 ## Licensing
 
@@ -21,14 +21,17 @@ that way unless the license changes.
 | `Flywheel/Engine/Boiler.cs` | Pure boiler simulation (unit-tested) |
 | `Flywheel/Engine/FuelTable.cs` | Pure fuel whitelist (unit-tested) |
 | `Flywheel/Engine/DriveController.cs` | Pure speed and steering model (unit-tested) |
-| `Flywheel/Engine/EntityTractionEngine.cs` | The entity: seats, interaction, server boiler tick, driving, persistence |
-| `Flywheel/Engine/EngineVisuals.cs` | Client only: code-built animations, particles, sounds |
+| `Flywheel/Engine/EntityTractionEngine.cs` | The entity: seats, interaction, server boiler tick, driving, persistence, footprint |
+| `Flywheel/Engine/EngineShape.cs` | Prepares the loaded shape: yaw pivot and steering clip |
+| `Flywheel/Engine/EngineVisuals.cs` | Client only: drives the `travel`, `steam` and steering clips; chuff and fire sounds |
+| `Flywheel/Effects/` | Client only: smoke and steam particles from the art kit (`flywheelsteam` behavior) |
 | `Flywheel/Engine/FireboxInventory.cs` | Firebox inventory and slot that only accept whitelisted fuel |
 | `Flywheel/Engine/TractionEngineSeat.cs` | Seat; positions come from shape attachment points |
 | `Flywheel/Gui/GuiDialogBoiler.cs` | Firebox slots and gauges |
 | `Flywheel/Items/ItemTractionEngine.cs` | Places the engine; carries water and fuel when picked up |
 | `Flywheel.Tests/` | `dotnet test`; links the pure files, no game install needed |
-| `tools/gen_placeholders.py` | Regenerates the placeholder shape and textures |
+| `tools/sync_engine_art.py` | Re-imports shapes, atlases, `Effects/SteamData.cs` and `docs/art/` from the art kit |
+| `docs/art/{size}.mounts.json` | Attachment points (blocks), wheel radii and clip turns, from the art kit |
 
 The handoff suggested `src/` and `mod/` folders. The repo already had a `Flywheel/` project with
 assets beside the code and CI wired to it, so that layout was kept.
@@ -39,7 +42,7 @@ assets beside the code and CI wired to it, so that layout was kept.
 lives under `attributes.flywheelByType` and resolves to `attributes.flywheel`. There are no
 size-specific code paths. The size name is only read to pick the matching item on pickup.
 
-Starting values (all placeholders, expect retuning after playtests):
+Starting values (gameplay numbers are placeholders, expect retuning after playtests):
 
 | Key | Small | Medium | Large |
 |---|---|---|---|
@@ -50,6 +53,8 @@ Starting values (all placeholders, expect retuning after playtests):
 | `coolRate` °C/s | 2 | 1.5 | 1 |
 | `workingTempC` | 180 | 190 | 200 |
 | `maxTempC` | 250 | 260 | 270 |
+| `reliefTempC` (= working + 15) | 195 | 205 | 215 |
+| `reliefWaterUse` L/s | 0.02 | 0.03 | 0.05 |
 | `topSpeed` blocks/s | 3.0 | 2.5 | 2.0 |
 | `accel` blocks/s² | 0.6 | 0.45 | 0.3 |
 | `coastDecel` blocks/s² | 0.4 | 0.3 | 0.2 |
@@ -58,10 +63,17 @@ Starting values (all placeholders, expect retuning after playtests):
 | `minDrivePressure` | 0.25 | 0.25 | 0.25 |
 | `stepHeight` blocks | 1 | 1 | 1 |
 | `towStrength` (reserved) | 1 | 2 | 3 |
-| Seats | driver | driver | driver + passenger |
-| `client.size` | 0.8 | 1.0 | 1.25 |
+| Seats | driver | driver | driver |
+| `length` × `width` blocks | 3.21 × 1.57 | 4.69 × 2.31 | 6.24 × 3.19 |
+| `bodyHeight` (boiler top) blocks | 1.3 | 1.8 | 2.3 |
+| `travelAnimPerBlock` | 0.580 | 0.407 | 0.351 |
+| `crankPerTravel` | 2.15 | 2.15 | 2.15 |
+| `modelYawOffsetDeg` | 180 | 180 | 180 |
 
-`maxTempC` and `coastDecel` were not in the handoff table; they are new keys with starting values.
+`maxTempC` and `coastDecel` were not in the original handoff table; they are new keys with
+starting values. The art kit's own water capacities (50 / 100 / 200 L) are ignored: this table
+is the source of truth. The art is modelled at final size, so `client.size` is 1 for all sizes.
+The large engine is driver-only until the art adds a passenger attachment point.
 
 ## Authority and sync
 
@@ -80,6 +92,17 @@ Starting values (all placeholders, expect retuning after playtests):
   reads pressure from the synced gauges.
 - **Steering visual:** the driver sees their own input; everyone else sees `fw-steer`, published
   by the server when it changes by more than 0.05.
+- **Effects inputs:** the server publishes three floats for `SteamVehicle` with the gauges (same
+  250 ms throttle, sent only when changed):
+
+  | Key | Value |
+  |---|---|
+  | `flywheelSteamFire` | burning ? `clamp(targetTemp / maxTempC, 0, 1)` : 0 |
+  | `flywheelSteamLoad` | moving (speed above 0.02 blocks/s) ? `throttle` : 0 (tow load joins later) |
+  | `flywheelSteamPressure` | water > 0 ? `max(0, (T − 100) / (reliefTempC − 100))` : 0 |
+
+- **Clips:** client-side only, derived from the interpolated position and the synced state, with
+  no extra network traffic (see Engine art).
 
 ## Boiler rules
 
@@ -96,6 +119,14 @@ Starting values (all placeholders, expect retuning after playtests):
 - Pressure: `clamp((T − 100) / (workingTempC − 100), 0, 1)`, and 0 with no water.
 - Steam use: `water −= dt · (idleUse + throttle · driveUse) · pressure` while above 100 °C.
   Throttle is `|speed| / topSpeed`.
+- Relief: the temperature is capped at `reliefTempC`. While it's there with water in the boiler,
+  the safety valves are open and blow off `reliefWaterUse` L/s on top of normal steam use. The
+  effects lift the valves at relief fraction 1.0 and reseat them at 0.91 (`SteamData.OpenAt` and
+  `CloseAt`), and the boiler GUI says when they're blowing off.
+- **Known gap:** every whitelisted fuel burns hotter than `maxTempC`, and the boiler's
+  temperature doesn't depend on throttle, so any lit engine reaches relief eventually, driving or
+  not. The art handoff expected normal driving to stay below relief; that needs a tuning decision
+  (see Open decisions).
 - Dry boiler: the fire goes out, the temperature falls, riders get a chat warning.
   `TODO(explosion)` in `Boiler.Tick` marks where an explosion would go.
 - Water: interacting while holding any `ILiquidSource` that contains `game:waterportion` fills up
@@ -117,47 +148,88 @@ Starting values (all placeholders, expect retuning after playtests):
 - `groundDragFactor` is 0 so driving speed is exact. A parked, driverless engine has its
   horizontal motion zeroed while on the ground instead.
 
-## Shape contract (bridge to the art track)
+## Engine art (V2)
 
-Code addresses only these names. The final models must keep them.
+The models come from the art kit through `tools/sync_engine_art.py` (shapes, one 256×256 atlas
+per size with texture code `all`, `Effects/SteamData.cs`, `docs/art/*.mounts.json`). The kit
+itself stays out of the repo. **Never rename anything in the shapes**: the sync script would
+overwrite it. The code reads every name it needs from `attributes.flywheel.parts`.
 
-**Model forward is +X.** Up is +Y. The model's left side is −Z, its right side is +Z.
-The model is centred on x = 8, z = 8 (model units, 16 per block), and sits on y = 0.
+### Frame and yaw
 
-| Name | Type | Code does |
+The art faces **−X** (chimney and steering at −X, footplate at +X), up +Y, axles along Z, and
+is centred on the block (8, 0, 8) in shape units. Flywheel's own convention stays +X forward:
+`EntityTractionEngine.Forward(yaw) = (−sin yaw, 0, −cos yaw)`, which is where the renderer's
+`RotateY(yaw + 90°)` sends model +X.
+
+`EngineShape.Prepare` clones the shape once per size and parents everything to an invisible
+element `flywheel-yaw-pivot`, turned `modelYawOffsetDeg` (180) about the block centre. The
+animator, attachment points, vanilla seats and renderer then all see a +X-forward model, and
+nothing else needs an offset. The JSON `shape.rotateY` can't be used instead: the 1.22
+renderer applies it twice (in tesselation and in the model matrix), and seats ignore it.
+
+The particle emitter wants "yaw = rotation from the model's native −X, radians about +Y". A
+native point therefore reaches the world through the renderer's `RotateY(yaw + 90°)` after the
+pivot's `RotateY(modelYawOffsetDeg)`, a total of `RotateY(yaw + 90° + 180°)`. So
+`flywheelsteam.yawOffsetDegrees = 90 + modelYawOffsetDeg = 270` (the same as −90). Check: the
+stack at native (−1.23, 2.39, 0) on the small engine lands at `1.23 · Forward(yaw)`, ahead of
+the engine, and so at the steering end.
+
+### Parts and clips
+
+| Name | Where | Use |
 |---|---|---|
-| `wheel_rear_l`, `wheel_rear_r` | element | spins about **Z** |
-| `wheel_front_l`, `wheel_front_r` | element, children of `front_axle` | spins about **Z** |
-| `front_axle` | element | rotates about **Y** to steer (positive = left) |
-| `flywheel` | element | spins about **Z** |
-| `firebox_door` | element | nothing yet (reserved) |
-| `ap-seat-driver`, `ap-seat-passenger` | attachment point | rider feet position |
-| `ap-smoke` | attachment point | smoke at the stack top |
-| `ap-steam` | attachment point | chuff puffs at the cylinder |
-| `ap-hitch` | attachment point | nothing yet (reserved for implements) |
+| `Steer` (`parts.steer`) | element; pivot on the turntable, parents both front wheels | turned about +Y by code (`fw-steer` pose clip, positive = left, ±`steerVisualDeg`) |
+| `travel` (`parts.travelClip`) | clip: `RearNear`, `RearFar`, `FrontNear`, `FrontFar` | road wheels |
+| `steam` (`parts.steamClip`) | clip: crankshaft (flywheel is its child), rods, crossheads, governor, countershaft | crank |
+| `seat` | attachment point | driver seat (`creaturecarrier`) |
+| `exhaust`, `drainnear`/`drainfar`, `valvenear`/`valvefar` | attachment points | mirrored in `SteamData.cs`; the effects use those copies |
+| `drawpin` | attachment point | reserved for implements |
+| `fill`, `firedoor`, `steer`, `driveaxle` | attachment points | not used yet |
 
-- The handoff said wheels spin "about local X". With forward on +X the axles run along Z, so
-  the wheels and the flywheel spin about **Z**. This is the convention the code uses.
-- Every rotation origin must sit at the real pivot (wheel hubs, the axle's kingpin centre, the
-  flywheel hub). Animated elements must not sit below a non-uniformly scaled parent, and the
-  shape must not use `offsetX/Y/Z` (the offset is applied after skinning, so pivots would drift).
-- Texture codes: `body`, `metal`, `wheel`, `brass`.
-- Wheel radii for the spin rate come from `rearWheelRadius` and `frontWheelRadius` (blocks, at
-  `client.size` 1). Update them if the real wheels differ from 0.5 and 0.3125.
-- The animations are generated in code at tesselation (`EngineVisuals`), from the element names
-  alone. The model needs no animations of its own for these parts.
-- All sizes share one placeholder shape and differ only by `client.size`. When per-size models
-  exist, switch `client.shape` to `shapeByType`.
-- Physics collision boxes (`passivephysicsmultibox.collisionBoxes`) use a different frame: the
-  game rotates them by yaw + 180°, so in that JSON **forward is +Z**. Box extents don't rotate,
-  only their centres, so keep the boxes roughly square and chain them along Z.
+Both clips are registered in `client.animations` as `Add` blends with `clientSide: true` (the
+server's animation sync drops client-started clips that lack it). Each engine clones the
+metadata before retuning `AnimationSpeed`: the type's copy is shared by every engine of that size.
+The animator advances frames at `30 × dt × AnimationSpeed`; negative plays backwards.
+
+- **`travel`:** `AnimationSpeed = groundSpeed × travelAnimPerBlock`, signed, from the observed
+  speed along the heading (so a spectator's wheels match too). `travelAnimPerBlock` =
+  frames ÷ (30 × 2π × rear radius × rear turns), so the rims don't skid. Below 0.02 blocks/s
+  the speed is 0. **Deviation:** the clip stays started at speed 0 while parked instead of
+  being stopped: stopping would ease the wheels back to the rest pose, and a restart would snap
+  them back to frame 0.
+- **`steam`:** started when the engine starts moving and stopped when it stops (after 0.25 s
+  below 0.02 blocks/s, so interpolation jitter can't fire stop and start bursts back to back),
+  because `SteamVehicle` watches `Active` for the cylinder-drain bursts.
+  `AnimationSpeed = travel speed × crankPerTravel`, signed. On stop, the running state is
+  retired at once: a fading crank at partial weight pulls the rods off their pins, and a repeat
+  clip that never wrapped would never retire. The crank returns to its rest pose.
+- Both clips are held at full weight (no ease-in) for the same linkage reason.
+- Exhaust beats (particles) and chuffs (sound) both come from the `steam` clip's frame: one
+  per 16 frames, four per 64-frame cycle.
+
+### Collision, selection, push-out, placement
+
+- **Physics:** two `passivephysicsmultibox` boxes per size from the measured model, inset about
+  0.1, up to the boiler top (not the chimney). The game rotates box centres by yaw + 180° (so
+  forward is +Z in that JSON) but never their extents, so the boxes are near-square and chained
+  along the length.
+- **Selection:** the JSON size is square (`length`), and the code resets the box on every yaw
+  change to the bounding box of the `length × width` footprint at that heading.
+- **Push-out:** vanilla `ellipsoidalrepulseagents` (as the sailed boat uses), an ellipse of half
+  the footprint that turns with yaw, with `movable: false` so players can't shove the engine.
+- **Placement:** refused, with a message, unless thin probe columns every ≤ 0.25 blocks across
+  the oriented footprint (inset 0.1) are clear from a quarter block up (snow layers and
+  carpets don't count) to `bodyHeight`.
+- **Item icons:** the item renders the entity shape with per-size transforms (GUI scale
+  0.22 / 0.16 / 0.12) until real icons exist.
 
 ## Sounds
 
 Placeholders use vanilla sounds and are set in the entity JSON under
 `attributes.flywheelSounds` (`chuff`, `fire`), so real sounds drop in without code changes.
 Each engine has at most one looping sound (the fire, while lit). Chuffs are self-disposing
-one-shots timed from the flywheel: `chuffsPerRev` per revolution, so their rhythm follows speed.
+one-shots on the `steam` clip's exhaust beats, so they follow speed and match the puffs.
 
 ## Controls
 
@@ -165,9 +237,9 @@ one-shots timed from the flywheel: `chuffsPerRev` per revolution, so their rhyth
 |---|---|
 | Mount | right-click |
 | Open boiler | sneak + right-click, or `B` while riding (hotkey `flywheel.boiler`) |
-| Add water | right-click holding a container of water |
+| Add water | right-click holding a container of water (the help shows the containers) |
 | Pick up | sneak + left-click an engine nobody is riding |
-| Place | right-click a block with the item; the engine faces you |
+| Place | right-click a block with the item; the engine faces you; needs a clear footprint |
 
 ## Dev tooling
 
@@ -186,3 +258,10 @@ one-shots timed from the flywheel: `chuffsPerRev` per revolution, so their rhyth
 3. **Fuel list and multipliers.** The five codes above are verified; all multipliers are 1.0.
    Coal contamination (`game:coal-contaminated`) is not on the list.
 4. **Recipe tiers.** All three sizes use iron plates and ingots for now.
+5. **Relief versus driving.** With the current numbers every lit engine reaches relief and
+   loses `reliefWaterUse`, even while driving (see Boiler rules). Options: let steam draw cool
+   the boiler, lower `maxTempC` toward `reliefTempC`, or accept it as "don't over-fire".
+6. **Water capacities.** The art kit suggests 50 / 100 / 200 L; Flywheel keeps 40 / 80 / 150.
+7. **Art follow-ups.** A passenger attachment point for the large engine, item icons, and
+   whether `fill` and `firedoor` should become targeted interactions (they'd need per-point
+   selection boxes).

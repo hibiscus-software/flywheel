@@ -19,8 +19,10 @@ burn coal or charcoal, run on water, and only move once the boiler has built up 
 `dotnet test Flywheel.Tests` runs the unit tests for the boiler, fuel whitelist and drive model.
 They don't need a game install.
 
-## Placeholder art
-`python tools/gen_placeholders.py` regenerates the placeholder engine shape and textures.
+## Engine art
+The engine shapes, atlases and `Flywheel/Effects/SteamData.cs` come from the art kit, which is kept out of this repo.
+After the kit is regenerated, run `python tools/sync_engine_art.py <path-to-kit>/V2` to re-import them.
+Don't rename anything in the shapes by hand: the next sync overwrites it. See [docs/DESIGN.md](docs/DESIGN.md#engine-art-v2).
 
 ## Run / debug
 `Flywheel/Properties/launchSettings.json` has **Client** and **Server** profiles that start the game with

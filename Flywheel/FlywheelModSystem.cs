@@ -64,6 +64,7 @@ public class FlywheelModSystem : ModSystem
         this.api = api;
         api.RegisterEntity("EntityTractionEngine", typeof(EntityTractionEngine));
         api.RegisterItemClass("ItemTractionEngine", typeof(ItemTractionEngine));
+        api.RegisterEntityBehaviorClass("flywheelsteam", typeof(Effects.SteamVehicle));
         // Lets a rider be re-seated on the engine after a save/load.
         api.RegisterMountable(TractionEngineSeat.MountableClass, EntityRideableSeat.GetMountable);
         api.Network.RegisterChannel(ChannelName).RegisterMessageType<OpenBoilerPacket>();

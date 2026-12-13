@@ -7,6 +7,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using Flywheel.Effects;
 using Flywheel.Gui;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -15,6 +16,7 @@ using Vintagestory.API.Config;
 using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
+using Vintagestory.API.Util;
 using Vintagestory.GameContent;
 
 namespace Flywheel.Engine;
@@ -60,6 +62,7 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
     private float ambientC = 20f;
     private float lastPublishedSteer;
     private float pubWater = -1f, pubTemp = -1000f, pubFuel = -1f;
+    private float pubFire = -1f, pubLoad = -1f, pubRelief = -1f;
     private GuiDialogBoiler dialog;
     private EngineVisuals visuals;
 
@@ -67,7 +70,9 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
     public override bool ApplyGravity => true;
     public override bool IsInteractable => true;
     public override float MaterialDensity => 7800f;
-    public override double FrustumSphereRadius => base.FrustumSphereRadius * 2.5;
+    /// <summary>Big enough for the whole body from its ground-centre origin, chimney included.</summary>
+    public override double FrustumSphereRadius =>
+        Math.Max(3.0, Math.Sqrt(Config.Length * Config.Length / 4 + Config.Width * Config.Width / 4 + 16.0));
     public double RenderOrder => 0.0;
     public int RenderRange => 999;
 
@@ -84,6 +89,7 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
 
         capi = api as ICoreClientAPI;
         sapi = api as ICoreServerAPI;
+        UpdateSelectionBox();
 
         Inv = new FireboxInventory(Config.FireboxSlots, EntityId, api);
         if (WatchedAttributes[AttrFirebox] is ITreeAttribute invTree) Inv.FromTreeAttributes(invTree);
@@ -120,7 +126,22 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
     private bool GaugesChanged() =>
         Math.Abs(Boiler.WaterL - pubWater) >= 0.01f
         || Math.Abs(Boiler.TempC - pubTemp) >= 0.1f
-        || Math.Abs(Boiler.FuelTimer - pubFuel) >= 0.2f;
+        || Math.Abs(Boiler.FuelTimer - pubFuel) >= 0.2f
+        || Math.Abs(SteamFire() - pubFire) >= 0.01f
+        || Math.Abs(SteamLoad() - pubLoad) >= 0.02f
+        || Math.Abs(SteamRelief() - pubRelief) >= 0.005f;
+
+    // ---- SteamVehicle inputs (published with the gauges; see Flywheel.Effects) ----
+
+    /// <summary>0..1, how hard the fire is: the current fuel's target over the firebox cap.</summary>
+    private float SteamFire() =>
+        Boiler.IsBurning ? GameMath.Clamp(Boiler.TargetTempC / Config.MaxTempC, 0f, 1f) : 0f;
+
+    /// <summary>0..1 work load: throttle while moving. Tow load joins this when implements land.</summary>
+    private float SteamLoad() => Math.Abs(Drive.Speed) > 0.02f ? Math.Abs(Drive.Throttle) : 0f;
+
+    /// <summary>Pressure as a fraction of the relief setting: valves lift at 1, reseat at 0.91.</summary>
+    private float SteamRelief() => Boiler.ReliefFraction(Boiler.TempC, Boiler.WaterL, Config.ReliefTempC);
 
     /// <summary>Copy the boiler into WatchedAttributes. Throttled by the caller; forced on events.</summary>
     private void PublishBoiler()
@@ -134,6 +155,9 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
         wa.SetFloat(AttrTargetTemp, Boiler.TargetTempC);
         if (Boiler.CurrentFuelCode != null) wa.SetString(AttrFuelCode, Boiler.CurrentFuelCode);
         else wa.RemoveAttribute(AttrFuelCode);
+        wa.SetFloat(SteamVehicle.FireKey, pubFire = SteamFire());
+        wa.SetFloat(SteamVehicle.LoadKey, pubLoad = SteamLoad());
+        wa.SetFloat(SteamVehicle.PressureKey, pubRelief = SteamRelief());
         lastPublishMs = World.ElapsedMilliseconds;
         pubWater = Boiler.WaterL;
         pubTemp = Boiler.TempC;
@@ -169,10 +193,36 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
 
     public void Dispose() { }
 
-    public override void OnTesselation(ref Shape entityShape, string shapePathForLogging)
+    /// <summary>Swap in the prepared shape (yaw pivot + steering clip, see <see cref="EngineShape"/>)
+    /// before the base builds the animator from it, so it's built once, from the right shape.</summary>
+    protected override void OnTesselation(ref Shape entityShape, string shapePathForLogging, ref bool shapeIsCloned)
     {
-        base.OnTesselation(ref entityShape, shapePathForLogging);
-        visuals?.AfterTesselation(ref entityShape);
+        if (entityShape != null)
+        {
+            entityShape = EngineShape.Prepare(entityShape, Config, Api.Logger, shapePathForLogging);
+            // Never the vanilla cached animator: its cache is keyed on the unprepared shape.
+            shapeIsCloned = true;
+        }
+        base.OnTesselation(ref entityShape, shapePathForLogging, ref shapeIsCloned);
+    }
+
+    // =====================================================================
+    //  Footprint
+    // =====================================================================
+
+    /// <summary>
+    /// Entity selection boxes are axis-aligned and the JSON size is square, which for a 6-block
+    /// engine would select it from well off its sides. Keep the box at the bounding box of the
+    /// real footprint for the current heading instead. Both sides run this every tick from yaw
+    /// alone (two trig calls), so nothing that resets the box can leave it stale.
+    /// </summary>
+    private void UpdateSelectionBox()
+    {
+        if (SelectionBox == null) return;
+        float c = Math.Abs(GameMath.Cos(Pos.Yaw)), s = Math.Abs(GameMath.Sin(Pos.Yaw));
+        float hx = s * Config.Length / 2f + c * Config.Width / 2f;
+        float hz = c * Config.Length / 2f + s * Config.Width / 2f;
+        SelectionBox.Set(-hx, SelectionBox.Y1, -hz, hx, SelectionBox.Y2, hz);
     }
 
     // =====================================================================
@@ -185,6 +235,9 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
     public float FuelTimerTotal => Boiler?.FuelTimerTotal ?? WatchedAttributes.GetFloat(AttrFuelTotal, 0f);
     public string CurrentFuelCode => Boiler != null ? Boiler.CurrentFuelCode : WatchedAttributes.GetString(AttrFuelCode, null);
     public bool IsBurning => FuelTimer > 0f;
+    /// <summary>Safety valves lifting (relief pressure reached, water in the boiler).</summary>
+    public bool ReliefOpen => Boiler?.ReliefOpen
+        ?? WatchedAttributes.GetFloat(SteamVehicle.PressureKey, 0f) >= SteamData.OpenAt;
     public float Pressure => Boiler.PressureFor(TempC, WaterL, Config.WorkingTempC);
 
     /// <summary>Steering to show on the front axle: live input for the driver, synced for everyone else.</summary>
@@ -198,6 +251,7 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
     public override void OnGameTick(float dt)
     {
         base.OnGameTick(dt);
+        UpdateSelectionBox();
         if (sapi != null) ServerTick(dt);
         else visuals?.OnGameTick(dt);
     }
@@ -548,10 +602,18 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
     public override WorldInteraction[] GetInteractionHelp(IClientWorldAccessor world, EntitySelection es, IClientPlayer player)
     {
         var help = base.GetInteractionHelp(world, es, player).ToList();
+        help.Add(new WorldInteraction { ActionLangCode = "flywheel:help-fill", MouseButton = EnumMouseButton.Right, Itemstacks = LiquidContainers(world) });
         help.Add(new WorldInteraction { ActionLangCode = "flywheel:help-boiler", MouseButton = EnumMouseButton.Right, HotKeyCode = "shift" });
         help.Add(new WorldInteraction { ActionLangCode = "flywheel:help-pickup", MouseButton = EnumMouseButton.Left, HotKeyCode = "shift" });
         return help.ToArray();
     }
+
+    /// <summary>Every liquid container in the game (bucket, jug, ...) for the water fill hint.</summary>
+    private static ItemStack[] LiquidContainers(IWorldAccessor world) =>
+        ObjectCacheUtil.GetOrCreate(world.Api, "flywheel-liquidcontainers", () => world.Collectibles
+            .Where(c => c is ILiquidSource && c.CreativeInventoryTabs?.Length > 0)
+            .Select(c => new ItemStack(c))
+            .ToArray());
 
     public override string GetInfoText()
     {

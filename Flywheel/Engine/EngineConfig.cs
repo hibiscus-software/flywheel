@@ -45,18 +45,31 @@ public class EngineConfig
     /// <summary>Highest ledge (blocks) the engine climbs on its own.</summary>
     public float StepHeight = 1.0f;
 
-    // ---- visuals ----
-    /// <summary>Wheel radii in blocks (before client size scaling), for spin rate.</summary>
-    public float RearWheelRadius = 0.5f;
-    public float FrontWheelRadius = 0.3125f;
-    /// <summary>Front axle visual lock angle in degrees.</summary>
+    // ---- relief valves ----
+    /// <summary>The safety valves lift here: the boiler can't get hotter, and blows off
+    /// <see cref="ReliefWaterUse"/> on top of normal steam use. 0 = WorkingTempC + 15.</summary>
+    public float ReliefTempC = 0f;
+    /// <summary>Litres per second lost through the open safety valves.</summary>
+    public float ReliefWaterUse = 0.02f;
+
+    // ---- model and visuals ----
+    /// <summary>Degrees the shape is turned so its front lines up with Flywheel's +X forward.
+    /// The V2 art faces -X, so 180. Applied to the shape itself at tesselation.</summary>
+    public float ModelYawOffsetDeg = 0f;
+    /// <summary>Footprint in blocks, along (length) and across (width) the engine. Drives the
+    /// selection box, the push-out volume and the placement clearance check.</summary>
+    public float Length = 3.2f;
+    public float Width = 1.6f;
+    /// <summary>Height of the solid body (boiler top, not chimney) for push-out and clearance.</summary>
+    public float BodyHeight = 1.3f;
+    /// <summary>"travel" clip AnimationSpeed per block/s of ground speed (no wheel skid).</summary>
+    public float TravelAnimPerBlock = 0.5f;
+    /// <summary>"steam" clip speed relative to the "travel" clip speed.</summary>
+    public float CrankPerTravel = 2.15f;
+    /// <summary>Front steering visual lock angle in degrees.</summary>
     public float SteerVisualDeg = 25f;
-    /// <summary>Flywheel revolutions per second at idle under full pressure.</summary>
-    public float FlywheelIdleRps = 0.5f;
-    /// <summary>Flywheel revolutions per second added at top speed.</summary>
-    public float FlywheelDriveRps = 2.5f;
-    /// <summary>Steam chuffs per wheel revolution (two double-acting strokes = 4).</summary>
-    public int ChuffsPerRev = 4;
+    /// <summary>Element, attachment point and clip names in the shape.</summary>
+    public EngineParts Parts = new EngineParts();
 
     /// <summary>Reserved for implements (towing strength).</summary>
     public float TowStrength = 1f;
@@ -72,9 +85,26 @@ public class EngineConfig
         if (TopSpeed <= 0.01f) TopSpeed = 0.01f;
         if (Accel <= 0f) Accel = 0.01f;
         if (CoastDecel <= 0f) CoastDecel = 0.01f;
-        if (RearWheelRadius <= 0f) RearWheelRadius = 0.5f;
-        if (FrontWheelRadius <= 0f) FrontWheelRadius = 0.3f;
-        if (ChuffsPerRev < 1) ChuffsPerRev = 1;
+        if (ReliefTempC <= WorkingTempC) ReliefTempC = WorkingTempC + 15f;
+        if (ReliefWaterUse < 0f) ReliefWaterUse = 0f;
+        if (Length < 0.5f) Length = 0.5f;
+        if (Width < 0.5f) Width = 0.5f;
+        if (BodyHeight < 0.5f) BodyHeight = 0.5f;
+        Parts ??= new EngineParts();
         return this;
     }
+}
+
+/// <summary>
+/// Names in the engine shape, from <c>attributes.flywheel.parts</c>. The art is re-imported by
+/// tools/sync_engine_art.py and must not be renamed, so the code reads names from here.
+/// </summary>
+public class EngineParts
+{
+    /// <summary>Element turned about Y for steering; parents the front wheels.</summary>
+    public string Steer = "Steer";
+    /// <summary>Clip for crank, rods, crosshead and governor; runs only while moving.</summary>
+    public string SteamClip = "steam";
+    /// <summary>Clip for the four road wheels; speed follows ground speed.</summary>
+    public string TravelClip = "travel";
 }

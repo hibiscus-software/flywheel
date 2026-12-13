@@ -102,7 +102,7 @@ public class GuiDialogBoiler : GuiDialog
         SingleComposer.GetStatbar("waterbar").SetValues(engine.WaterL, 0, cfg.WaterCapacityL);
         SingleComposer.GetDynamicText("temp").SetNewText(Lang.Get("flywheel:gui-temp", engine.TempC));
         SingleComposer.GetStatbar("tempbar").SetValues(Math.Max(0f, engine.TempC), 0, cfg.MaxTempC);
-        SingleComposer.GetDynamicText("pressure").SetNewText(Lang.Get("flywheel:gui-pressure", engine.Pressure * 100f));
+        SingleComposer.GetDynamicText("pressure").SetNewText(Lang.Get(engine.ReliefOpen ? "flywheel:gui-pressure-relief" : "flywheel:gui-pressure", engine.Pressure * 100f));
         SingleComposer.GetStatbar("pressbar").SetValues(engine.Pressure, 0, 1);
     }
 

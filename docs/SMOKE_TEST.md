@@ -16,7 +16,7 @@ Useful: `/flywheel info`, `/flywheel boiler water 40`, `/flywheel boiler temp 20
 | Check | SP | DS |
 |---|---|---|
 | Log has `[Flywheel] 5 fuels whitelisted: ...` and no Flywheel warnings | ☐ | ☐ |
-| Creative inventory shows three traction engine items | ☐ | ☐ |
+| Creative inventory shows three traction engine items, each a recognisable small model (GUI, hand and ground transforms are first guesses) | ☐ | ☐ |
 
 ## M1. Entity, sizes, place and pick up
 
@@ -24,7 +24,8 @@ Useful: `/flywheel info`, `/flywheel boiler water 40`, `/flywheel boiler temp 20
 |---|---|---|
 | Each size crafts from iron plates and ingots (small 3+2, medium 4+3, large 6+3) | ☐ | ☐ |
 | Right-click a block places the engine with its front (chimney end) facing you | ☐ | ☐ |
-| The three sizes are visibly different in scale | ☐ | ☐ |
+| The three sizes are visibly different models | ☐ | ☐ |
+| Placing next to a wall or a tree is refused with a "not enough room" message; on open ground it works | ☐ | ☐ |
 | Sneak + left-click an empty engine gives the item back | ☐ | ☐ |
 | Sneak + left-click does nothing while someone rides it | ☐ | ☐ |
 | Pick up with water and fuel loaded; the item tooltip shows the water; place it again; water and fuel are back | ☐ | ☐ |
@@ -76,13 +77,29 @@ Useful: `/flywheel info`, `/flywheel boiler water 40`, `/flywheel boiler temp 20
 | Climbs a one-block step; doesn't climb a two-block wall | ☐ | ☐ |
 | Running out of water while driving: the engine coasts to a stop | ☐ | ☐ |
 | Small, medium and large feel clearly different (speed, acceleration, turning) | ☐ | ☐ |
-| Rear and front wheels roll **forward** when driving forward (spin sign) | ☐ | ☐ |
-| Front axle turns **left** when steering left (steer sign) | ☐ | ☐ |
-| Flywheel turns slowly while idling under pressure, faster when driving | ☐ | ☐ |
-| Smoke rises from the chimney top while the fire burns, thicker when driving | ☐ | ☐ |
-| Steam puffs and chuffs at the cylinder, faster with speed | ☐ | ☐ |
+| Chuffs follow the exhaust beats and speed up with speed | ☐ | ☐ |
 | Fire loop sound plays only while burning, and stops when the engine unloads | ☐ | ☐ |
-| B sees A drive smoothly: no rubber-banding, wheels and axle animate | — | ☐ |
+| B sees A drive smoothly: no rubber-banding, wheels, crank and steering animate | — | ☐ |
 | Dismount and remount: no snap-back, driving resumes normally | ☐ | ☐ |
-| Large: a second player can ride as passenger and can't drive | ☐ | ☐ |
-| Riders stand on the footplate (seat attachment points line up with the model) | ☐ | ☐ |
+
+## V2 art
+
+| Check | SP | DS |
+|---|---|---|
+| All three sizes render with textures, and the chimney end is the steering end | ☐ | ☐ |
+| Driving forward moves the engine toward the chimney end | ☐ | ☐ |
+| Driving forward rolls the wheels forward, reverse rolls them backward, and the rims don't visibly skid | ☐ | ☐ |
+| Steering left turns `Steer` left, and the front wheels go with it | ☐ | ☐ |
+| Parked, the wheels keep their angle (no snap back to a rest pose) | ☐ | ☐ |
+| The crank, rods, crosshead and governor run only while moving, and reverse with direction; rods stay on their pins | ☐ | ☐ |
+| Starting and stopping each give a short burst from both cylinder drains | ☐ | ☐ |
+| Four exhaust beats per steam cycle, following speed | ☐ | ☐ |
+| Smoke density follows firing. After the fire dies, smoke thins and stops | ☐ | ☐ |
+| An idling engine with a full fire reaches relief: both valves vent, water drops, the GUI says "safety valves blowing off", and the valves reseat once the fire is let down | ☐ | ☐ |
+| Also note whether relief happens **while driving** (expected with current numbers; see DESIGN.md open decision 5) | ☐ | ☐ |
+| Smoke stays on the chimney in all four cardinal headings and in a moving turn | ☐ | ☐ |
+| The driver sits on the seat on the footplate; the large engine has no passenger seat | ☐ | ☐ |
+| Collision matches the visual body (F3 + wireframe entity boxes); players can't walk through the boiler | ☐ | ☐ |
+| The selection outline hugs the body at 0°, 45° and 90° headings; it doesn't select from well off the sides | ☐ | ☐ |
+| Right-click help lists "Fill boiler with water" with bucket/jug icons | ☐ | ☐ |
+| Beyond 72 blocks no particles spawn. Breaking or picking up the engine stops all particles | ☐ | ☐ |

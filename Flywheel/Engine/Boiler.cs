@@ -54,6 +54,18 @@ public class Boiler
     /// <summary>0..1. Zero at or below boiling, 1 at the working temperature, and zero with no water.</summary>
     public float Pressure => PressureFor(TempC, WaterL, Config.WorkingTempC);
 
+    /// <summary>The safety valves are lifting: at the relief temperature with water in the boiler.</summary>
+    public bool ReliefOpen => WaterL > 0f && TempC >= Config.ReliefTempC;
+
+    /// <summary>Steam pressure as the effects see it: 0 at boiling, 1 where the safety valves lift
+    /// (they reseat below 0.91). Unlike <see cref="Pressure"/> this isn't clamped at the top.</summary>
+    public static float ReliefFraction(float tempC, float waterL, float reliefTempC)
+    {
+        if (waterL <= 0f) return 0f;
+        float p = (tempC - BoilingC) / (reliefTempC - BoilingC);
+        return p < 0f ? 0f : p;
+    }
+
     public static float PressureFor(float tempC, float waterL, float workingTempC)
     {
         if (waterL <= 0f) return 0f;
@@ -96,10 +108,15 @@ public class Boiler
         float rate = IsBurning && target > TempC ? Config.HeatRate : Config.CoolRate;
         TempC = MoveToward(TempC, target, rate * dt);
 
+        // The safety valves hold the boiler at the relief temperature and blow off water while
+        // they're open. An over-fired idling engine loses water this way until the fire drops.
+        if (TempC > Config.ReliefTempC) TempC = Config.ReliefTempC;
+
         // Steam use, only once there's pressure to use.
         if (TempC > BoilingC && WaterL > 0f)
         {
             float use = dt * (Config.IdleUse + throttle * Config.DriveUse) * Pressure;
+            if (ReliefOpen) use += dt * Config.ReliefWaterUse;
             WaterL -= use;
             if (WaterL <= 0f)
             {

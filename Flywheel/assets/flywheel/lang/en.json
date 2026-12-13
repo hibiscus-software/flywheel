@@ -23,7 +23,9 @@
 	"gui-water": "Water: {0:0.#} / {1:0} L",
 	"gui-temp": "Temperature: {0:0} °C",
 	"gui-pressure": "Pressure: {0:0}%",
+	"gui-pressure-relief": "Pressure: {0:0}% (safety valves blowing off)",
 
+	"help-fill": "Fill boiler with water",
 	"help-boiler": "Open boiler",
 	"help-pickup": "Pick up",
 	"hotkey-boiler": "Traction engine: open boiler",
@@ -31,5 +33,6 @@
 	"msg-boiled-dry": "The boiler has run dry! The fire went out.",
 	"msg-water-only": "Only fresh water can go in the boiler.",
 	"msg-one-container": "Pour from one container at a time.",
-	"msg-boiler-full": "The boiler is full."
+	"msg-boiler-full": "The boiler is full.",
+	"msg-no-room": "Not enough room here: the {0} needs a clear {1:0.#} × {2:0.#} block area."
 }

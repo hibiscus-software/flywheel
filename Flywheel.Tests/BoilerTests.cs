@@ -18,7 +18,7 @@ public class BoilerTests
     {
         WaterCapacityL = 40, FireboxSlots = 1, FireboxEfficiency = 1.0f,
         HeatRate = 6, CoolRate = 2, WorkingTempC = 180, MaxTempC = 250,
-        IdleUse = 0.01f, DriveUse = 0.05f,
+        IdleUse = 0.01f, DriveUse = 0.05f, ReliefTempC = 195, ReliefWaterUse = 0.02f,
     }.Sanitize();
 
     private static FuelInfo Charcoal => new FuelInfo { Code = "game:charcoal", BurnDuration = 40, BurnTemperature = 1300, BurnMult = 1f };
@@ -37,7 +37,7 @@ public class BoilerTests
     }
 
     [Fact]
-    public void Heats_toward_fuel_temperature_capped_at_max()
+    public void Heats_toward_fuel_temperature_capped_at_relief()
     {
         var b = new Boiler(Small(), Ambient) { WaterL = 40 };
         b.Tick(1f, Ambient, 0f, Firebox(1));
@@ -47,7 +47,71 @@ public class BoilerTests
         Assert.Equal(Ambient + 6f, b.TempC, 3);     // HeatRate 6 °C/s for 1 s
 
         Run(b, 30f, Firebox(0));
-        Assert.Equal(Math.Min(250f, Ambient + 6f * 31f), b.TempC, 1);
+        Assert.Equal(Math.Min(195f, Ambient + 6f * 31f), b.TempC, 1);  // the valves hold it at 195
+    }
+
+    [Fact]
+    public void Relief_temperature_defaults_to_working_plus_15()
+    {
+        var cfg = new EngineConfig { WorkingTempC = 190f }.Sanitize();
+        Assert.Equal(205f, cfg.ReliefTempC);
+
+        var bad = new EngineConfig { WorkingTempC = 190f, ReliefTempC = 150f }.Sanitize();
+        Assert.Equal(205f, bad.ReliefTempC);    // a relief below working pressure is ignored
+    }
+
+    [Fact]
+    public void Over_fired_idle_engine_lifts_its_valves_and_holds_there()
+    {
+        var b = new Boiler(Small(), Ambient) { WaterL = 40 };
+        Run(b, 60f, Firebox(5));
+
+        Assert.True(b.IsBurning);
+        Assert.Equal(195f, b.TempC, 3);
+        Assert.True(b.ReliefOpen);
+        Assert.Equal(1f, Boiler.ReliefFraction(b.TempC, b.WaterL, 195f), 4);
+    }
+
+    [Fact]
+    public void Open_valves_blow_off_relief_water_on_top_of_steam_use()
+    {
+        var atRelief = new Boiler(Small(), Ambient) { WaterL = 40, TempC = 195f };
+        var below = new Boiler(Small(), Ambient) { WaterL = 40, TempC = 190f };
+
+        atRelief.Tick(10f, 195f, 0f, null);     // ambient 195 keeps it at the cap with no fire
+        below.Tick(10f, 190f, 0f, null);
+
+        Assert.Equal(40f - 10f * (0.01f + 0.02f), atRelief.WaterL, 4);
+        Assert.Equal(40f - 10f * 0.01f, below.WaterL, 4);
+        Assert.False(below.ReliefOpen);
+    }
+
+    [Fact]
+    public void Valves_reseat_when_the_fire_is_let_down()
+    {
+        var b = new Boiler(Small(), Ambient) { WaterL = 40, TempC = 195f };
+        Assert.True(b.ReliefOpen);
+        b.Tick(1f, Ambient, 0f, Firebox(0));     // no fire: cools at CoolRate 2 °C/s
+        Assert.Equal(193f, b.TempC, 3);
+        Assert.False(b.ReliefOpen);
+    }
+
+    [Fact]
+    public void A_dry_boiler_never_reports_open_valves()
+    {
+        var b = new Boiler(Small(), Ambient) { WaterL = 0f, TempC = 195f };
+        Assert.False(b.ReliefOpen);
+        Assert.Equal(0f, Boiler.ReliefFraction(195f, 0f, 195f));
+    }
+
+    [Theory]
+    [InlineData(100f, 0f)]
+    [InlineData(50f, 0f)]                       // never negative
+    [InlineData(195f, 1f)]                      // valves lift (SteamData.OpenAt)
+    [InlineData(186.45f, 0.91f)]                // valves reseat (SteamData.CloseAt)
+    public void Relief_fraction_feeds_the_valve_effects(float temp, float expected)
+    {
+        Assert.Equal(expected, Boiler.ReliefFraction(temp, 40f, 195f), 3);
     }
 
     [Fact]

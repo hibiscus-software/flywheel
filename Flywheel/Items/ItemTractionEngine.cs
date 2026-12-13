@@ -12,6 +12,7 @@ using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Config;
 using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
 using Vintagestory.API.Util;
 
 namespace Flywheel;
@@ -57,14 +58,25 @@ public class ItemTractionEngine : Item
             return;
         }
 
+        BlockPos pos = blockSel.Position;
+        Vec3i n = blockSel.DidOffset ? new Vec3i(0, 0, 0) : blockSel.Face.Normali;
+        var at = new Vec3d(pos.X + n.X + 0.5, pos.Y + n.Y, pos.Z + n.Z + 0.5);
+        // Front faces the player: model front = view direction of the yaw, so turn it around.
+        float yaw = GameMath.Mod(byEntity.Pos.Yaw + GameMath.PI, GameMath.TWOPI);
+
+        EngineConfig cfg = (type.Attributes?["flywheel"]?.AsObject<EngineConfig>(null) ?? new EngineConfig()).Sanitize();
+        if (!FootprintClear(byEntity.World, at, yaw, cfg))
+        {
+            (plr as IServerPlayer)?.SendIngameError("flywheel-noroom",
+                Lang.Get("flywheel:msg-no-room", GetHeldItemName(slot.Itemstack), cfg.Length, cfg.Width));
+            return;
+        }
+
         Entity entity = byEntity.World.ClassRegistry.CreateEntity(type);
         if (entity == null) return;
 
-        BlockPos pos = blockSel.Position;
-        Vec3i n = blockSel.DidOffset ? new Vec3i(0, 0, 0) : blockSel.Face.Normali;
-        entity.Pos.SetPos(pos.X + n.X + 0.5, pos.Y + n.Y, pos.Z + n.Z + 0.5);
-        // Front faces the player: model front = view direction of the yaw, so turn it around.
-        entity.Pos.Yaw = GameMath.Mod(byEntity.Pos.Yaw + GameMath.PI, GameMath.TWOPI);
+        entity.Pos.SetPos(at);
+        entity.Pos.Yaw = yaw;
         entity.PositionBeforeFalling.Set(entity.Pos.X, entity.Pos.Y, entity.Pos.Z);
         entity.Attributes.SetString("origin", "playerplaced");
 
@@ -81,6 +93,33 @@ public class ItemTractionEngine : Item
             slot.TakeOut(1);
             slot.MarkDirty();
         }
+    }
+
+    /// <summary>
+    /// True when nothing solid stands in the engine's footprint (the oriented
+    /// <see cref="EngineConfig.Length"/> × <see cref="EngineConfig.Width"/> rectangle, inset 0.1)
+    /// from a quarter block up (snow layers and carpets don't count) to the boiler top. Probed with
+    /// thin columns every ≤ 0.25 blocks.
+    /// </summary>
+    public static bool FootprintClear(IWorldAccessor world, Vec3d at, float yaw, EngineConfig cfg)
+    {
+        const double inset = 0.1, step = 0.25;
+        Vec3f fwd = EntityTractionEngine.Forward(yaw);
+        var column = new Cuboidf(-0.05f, 0.25f, -0.05f, 0.05f, cfg.BodyHeight, 0.05f);
+        double halfL = cfg.Length / 2.0 - inset, halfW = cfg.Width / 2.0 - inset;
+        int nl = (int)System.Math.Ceiling(2 * halfL / step), nw = (int)System.Math.Ceiling(2 * halfW / step);
+        var probe = new Vec3d();
+        for (int i = 0; i <= nl; i++)
+        {
+            double along = -halfL + 2 * halfL * i / nl;
+            for (int j = 0; j <= nw; j++)
+            {
+                double across = -halfW + 2 * halfW * j / nw;
+                probe.Set(at.X + fwd.X * along - fwd.Z * across, at.Y, at.Z + fwd.Z * along + fwd.X * across);
+                if (world.CollisionTester.IsColliding(world.BlockAccessor, column, probe, false)) return false;
+            }
+        }
+        return true;
     }
 
     public override void GetHeldItemInfo(ItemSlot inSlot, StringBuilder dsc, IWorldAccessor world, bool withDebugInfo)
