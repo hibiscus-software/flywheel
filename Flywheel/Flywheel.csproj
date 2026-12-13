@@ -1,0 +1,75 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>Flywheel</AssemblyName>
+    <RootNamespace>Flywheel</RootNamespace>
+    <!-- The VERSION file in the repository root is the single source of truth for the mod version. -->
+    <VersionFile>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '..', 'VERSION'))</VersionFile>
+    <Version>$([System.IO.File]::ReadAllText('$(VersionFile)').Trim())</Version>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>bin\$(Configuration)\Mods\flywheel\</OutputPath>
+    <!-- Path to your Vintage Story install. Override with the VINTAGE_STORY environment variable. -->
+    <VintageStoryPath Condition="'$(VINTAGE_STORY)' != ''">$(VINTAGE_STORY)</VintageStoryPath>
+    <VintageStoryPath Condition="'$(VintageStoryPath)' == ''">C:\Vintage Story\1.22.3\Vintagestory</VintageStoryPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="VintagestoryAPI">
+      <HintPath>$(VintageStoryPath)\VintagestoryAPI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="VSSurvivalMod">
+      <HintPath>$(VintageStoryPath)\Mods\VSSurvivalMod.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="VSEssentials">
+      <HintPath>$(VintageStoryPath)\Mods\VSEssentials.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(VintageStoryPath)\Lib\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="protobuf-net">
+      <HintPath>$(VintageStoryPath)\Lib\protobuf-net.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>$(VintageStoryPath)\Lib\Newtonsoft.Json.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="cairo-sharp">
+      <HintPath>$(VintageStoryPath)\Lib\cairo-sharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="modicon.png" CopyToOutputDirectory="PreserveNewest" Condition="Exists('modicon.png')" />
+    <Content Include="assets\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <UpToDateCheckInput Include="modinfo.json;$(VersionFile)" />
+  </ItemGroup>
+
+  <!-- Copies modinfo.json to the output with "version" inserted from the VERSION file. -->
+  <Target Name="GenerateModInfo" AfterTargets="Build">
+    <Error Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/modinfo.json')), '&quot;version&quot;\s*:'))"
+           Text="Remove &quot;version&quot; from modinfo.json; the version comes from $(VersionFile)." />
+    <PropertyGroup>
+      <ModInfoJson>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/modinfo.json'))</ModInfoJson>
+      <ModInfoJson>$([System.Text.RegularExpressions.Regex]::Replace($(ModInfoJson), '("modid"\s*:\s*"[^"]*",)', '$1%0A  "version": "$(Version)",'))</ModInfoJson>
+      <ModInfoJson>$(ModInfoJson.TrimEnd())</ModInfoJson>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(OutputPath)modinfo.json" Lines="$([MSBuild]::Escape($(ModInfoJson)))" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <!-- Release builds produce a distributable zip in Releases\ -->
+  <Target Name="PackageMod" AfterTargets="GenerateModInfo" Condition="'$(Configuration)' == 'Release'">
+    <MakeDir Directories="$(MSBuildProjectDirectory)\..\Releases" />
+    <ZipDirectory SourceDirectory="$(OutputPath)" DestinationFile="$(MSBuildProjectDirectory)\..\Releases\flywheel_$(Version).zip" Overwrite="true" />
+  </Target>
+
+</Project>

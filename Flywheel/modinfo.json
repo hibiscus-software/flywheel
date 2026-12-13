@@ -1,0 +1,13 @@
+{
+  "type": "code",
+  "modid": "flywheel",
+  "name": "Flywheel",
+  "authors": ["Hibiscus Software"],
+  "description": "A Vintage Story mod.",
+  "side": "Universal",
+  "requiredOnClient": true,
+  "requiredOnServer": true,
+  "dependencies": {
+    "game": "1.22.7"
+  }
+}
