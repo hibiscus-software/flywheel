@@ -1,7 +1,8 @@
 # Flywheel
 
 A Vintage Story 1.22.7 code mod that adds drivable steam traction engines in three sizes. They
-burn coal or charcoal, run on water, and only move once the boiler has built up pressure.
+burn coal or charcoal, run on water, and only move once the boiler has built up pressure. Each
+size tows a matching plow (P-1 / P-3 / P-5) that turns grass soil into farmland behind it.
 
 - [docs/DESIGN.md](docs/DESIGN.md): how it works, tuning, controls and the shape contract for models.
 - [docs/SMOKE_TEST.md](docs/SMOKE_TEST.md): the in-game checklist.
@@ -16,12 +17,18 @@ burn coal or charcoal, run on water, and only move once the boiler has built up 
 - `dotnet build -c Release` also writes `Releases/flywheel_<version>.zip`.
 
 ## Test
-`dotnet test Flywheel.Tests` runs the unit tests for the boiler, fuel whitelist and drive model.
-They don't need a game install.
+`dotnet test Flywheel.Tests` runs the unit tests for the boiler, fuel whitelist, drive model,
+towing kinematics, hitch rules and plow state. They don't need a game install. For a check in a
+real server, `/flywheel selftest` (or `DebugSelfTest` in the mod config) plows a test pad and logs
+PASS or FAIL; see [docs/DESIGN.md](docs/DESIGN.md#dev-tooling).
 
 ## Engine art
 The engine shapes, atlases and `Flywheel/Effects/SteamData.cs` come from the art kit, which is kept out of this repo.
 After the kit is regenerated, run `python tools/sync_engine_art.py <path-to-kit>/V2` to re-import them. It also runs `tools/dezfight.py`, which separates the overlapping faces that would otherwise flicker. Then run `python tools/walk_profiles.py` to rebuild the optional WalkableEntities collision profiles (vanilla has no solid entity collision; with that mod installed, players can't walk through the engines).
+The plows come from the plow kit: `python tools/sync_plow_art.py <path-to-plow-kit>` re-imports
+their shapes, atlases, `Flywheel/Plows/PlowDimensions.cs` and the art JSON (into `docs/art/` and
+`Flywheel/assets/flywheel/config/plowart/`, which the game reads for the hitch geometry), and
+de-z-fights the shapes.
 Don't rename anything in the shapes by hand: the next sync overwrites it. See [docs/DESIGN.md](docs/DESIGN.md#engine-art-v2).
 
 ## Run / debug

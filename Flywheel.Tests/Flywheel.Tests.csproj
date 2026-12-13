@@ -15,6 +15,11 @@
     <Compile Include="..\Flywheel\Engine\EngineConfig.cs" Link="Engine\EngineConfig.cs" />
     <Compile Include="..\Flywheel\Engine\FuelTable.cs" Link="Engine\FuelTable.cs" />
     <Compile Include="..\Flywheel\Engine\DriveController.cs" Link="Engine\DriveController.cs" />
+    <Compile Include="..\Flywheel\Towing\TowLink.cs" Link="Towing\TowLink.cs" />
+    <Compile Include="..\Flywheel\Towing\HitchRules.cs" Link="Towing\HitchRules.cs" />
+    <Compile Include="..\Flywheel\Plows\PlowState.cs" Link="Plows\PlowState.cs" />
+    <Compile Include="..\Flywheel\Plows\PlowConfig.cs" Link="Plows\PlowConfig.cs" />
+    <Compile Include="..\Flywheel\Plows\PlowDimensions.cs" Link="Plows\PlowDimensions.cs" />
   </ItemGroup>
 
   <ItemGroup>

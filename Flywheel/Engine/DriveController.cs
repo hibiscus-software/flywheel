@@ -5,6 +5,7 @@
  */
 
 using System;
+using Flywheel.Towing;
 
 namespace Flywheel.Engine;
 
@@ -39,6 +40,12 @@ public class DriveController
     /// <summary>Whether the boiler had driving pressure at the last step.</summary>
     public bool Powered { get; private set; }
 
+    /// <summary>The towed implement's limits (jackknife, working speed); null when towing nothing.</summary>
+    public ITowConstraint Tow;
+    /// <summary>Set by the last step when reversing ran into the jackknife limit and the engine
+    /// was stopped. Only driving forward straightens the pair.</summary>
+    public bool Jackknifed { get; private set; }
+
     /// <summary>Below this speed (blocks/s) the gears can be changed.</summary>
     public const float ShiftSpeed = 0.1f;
 
@@ -47,7 +54,7 @@ public class DriveController
     public bool CanDrive(float pressure) => pressure > 0f && pressure >= Config.MinDrivePressure;
 
     /// <summary>Speed ceiling at this pressure: pressure is the throttle limit.</summary>
-    public float TopSpeedAt(float pressure) => CanDrive(pressure) ? Config.TopSpeed * pressure : 0f;
+    public float TopSpeedAt(float pressure) => CanDrive(pressure) ? Config.TopSpeed * pressure * (Tow?.SpeedMult ?? 1f) : 0f;
 
     /// <summary>0..1 steam demand on the boiler: |speed| / top speed in gear, the engine's revs out
     /// of gear (an idling engine still uses steam).</summary>
@@ -78,6 +85,7 @@ public class DriveController
         float top = TopSpeedAt(pressure);
         bool powered = CanDrive(pressure);
         Powered = powered;
+        Jackknifed = false;
 
         if (!InGear)
         {
@@ -88,6 +96,7 @@ public class DriveController
             Revs = MoveToward(Revs, revTarget, c.Accel / c.TopSpeed * dt);
             Speed = MoveToward(Speed, 0f, c.CoastDecel * dt);
             UpdateSteering(dt, input);
+            ApplyTow(dt);
             return;
         }
 
@@ -110,6 +119,21 @@ public class DriveController
         }
 
         UpdateSteering(dt, input);
+        ApplyTow(dt);
+    }
+
+    /// <summary>Hold the towed implement inside its jackknife limit: trim the yaw rate, or stop
+    /// the engine when reversing would fold the pair further.</summary>
+    private void ApplyTow(float dt)
+    {
+        if (Tow == null) return;
+        YawRateDeg = Tow.LimitYawRateDeg(dt, Speed, YawRateDeg, out bool jackknifed);
+        if (jackknifed && Speed < 0f)
+        {
+            Speed = 0f;
+            YawRateDeg = 0f;
+            Jackknifed = true;
+        }
     }
 
     /// <summary>Eased steering input; yaw rate proportional to speed, so no turning in place.

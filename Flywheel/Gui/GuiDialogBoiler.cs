@@ -40,21 +40,23 @@ public class GuiDialogBoiler : GuiDialog
         const double width = 280;
         double slotSize = GuiElementPassiveItemSlot.unscaledSlotSize + GuiElementItemSlotGridBase.unscaledSlotPadding;
 
-        ElementBounds fuelLabel = ElementBounds.Fixed(0, 30, 150, 20);
-        ElementBounds slotBounds = ElementStdBounds.SlotGrid(EnumDialogArea.None, 0, 50, fuelSlots, 1);
-        ElementBounds waterSlotLabel = ElementBounds.Fixed(width - 100, 30, 100, 20);
-        ElementBounds waterSlotBounds = ElementStdBounds.SlotGrid(EnumDialogArea.None, width - slotSize, 50, 1, 1);
-        ElementBounds fuelText = ElementBounds.Fixed(0, 100, width, 20);
-        ElementBounds waterLabel = ElementBounds.Fixed(0, 130, width, 20);
-        ElementBounds waterBar = ElementBounds.Fixed(0, 152, width, 10);
-        ElementBounds tempLabel = ElementBounds.Fixed(0, 172, width, 20);
-        ElementBounds tempBar = ElementBounds.Fixed(0, 194, width, 10);
-        ElementBounds pressLabel = ElementBounds.Fixed(0, 214, width, 20);
-        ElementBounds pressBar = ElementBounds.Fixed(0, 236, width, 10);
+        // Implement line: "P-3 · Working · cutting", or nothing towed.
+        ElementBounds towLabel = ElementBounds.Fixed(0, 30, width, 20);
+        ElementBounds fuelLabel = ElementBounds.Fixed(0, 52, 150, 20);
+        ElementBounds slotBounds = ElementStdBounds.SlotGrid(EnumDialogArea.None, 0, 72, fuelSlots, 1);
+        ElementBounds waterSlotLabel = ElementBounds.Fixed(width - 100, 52, 100, 20);
+        ElementBounds waterSlotBounds = ElementStdBounds.SlotGrid(EnumDialogArea.None, width - slotSize, 72, 1, 1);
+        ElementBounds fuelText = ElementBounds.Fixed(0, 122, width, 20);
+        ElementBounds waterLabel = ElementBounds.Fixed(0, 152, width, 20);
+        ElementBounds waterBar = ElementBounds.Fixed(0, 174, width, 10);
+        ElementBounds tempLabel = ElementBounds.Fixed(0, 194, width, 20);
+        ElementBounds tempBar = ElementBounds.Fixed(0, 216, width, 10);
+        ElementBounds pressLabel = ElementBounds.Fixed(0, 236, width, 20);
+        ElementBounds pressBar = ElementBounds.Fixed(0, 258, width, 10);
 
         ElementBounds bg = ElementBounds.Fill.WithFixedPadding(GuiStyle.ElementToDialogPadding);
         bg.BothSizing = ElementSizing.FitToChildren;
-        bg.WithChildren(fuelLabel, slotBounds, waterSlotLabel, waterSlotBounds, fuelText, waterLabel, waterBar, tempLabel, tempBar, pressLabel, pressBar);
+        bg.WithChildren(towLabel, fuelLabel, slotBounds, waterSlotLabel, waterSlotBounds, fuelText, waterLabel, waterBar, tempLabel, tempBar, pressLabel, pressBar);
 
         ElementBounds dialogBounds = ElementStdBounds.AutosizedMainDialog
             .WithAlignment(EnumDialogArea.RightMiddle)
@@ -65,6 +67,7 @@ public class GuiDialogBoiler : GuiDialog
             .AddShadedDialogBG(bg)
             .AddDialogTitleBar(Lang.Get("flywheel:gui-title", Lang.Get("flywheel:size-" + engine.Size)), () => TryClose())
             .BeginChildElements(bg)
+                .AddDynamicText("", font, towLabel, "towing")
                 .AddStaticText(Lang.Get("flywheel:gui-fuel-slots"), font, fuelLabel)
                 .AddItemSlotGrid(engine.Inv, SendInvPacket, fuelSlots, Range(0, fuelSlots), slotBounds, "fuelslots")
                 .AddStaticText(Lang.Get("flywheel:gui-water-slot"), font.Clone().WithOrientation(EnumTextOrientation.Right), waterSlotLabel)
@@ -112,6 +115,7 @@ public class GuiDialogBoiler : GuiDialog
         }
         else fuel = Lang.Get("flywheel:gui-fire-out");
 
+        SingleComposer.GetDynamicText("towing").SetNewText(engine.Towed?.StatusText ?? Lang.Get("flywheel:gui-towing-none"));
         SingleComposer.GetDynamicText("fuel").SetNewText(fuel);
         SingleComposer.GetDynamicText("water").SetNewText(Lang.Get("flywheel:gui-water", engine.WaterL, cfg.WaterCapacityL));
         SingleComposer.GetStatbar("waterbar").SetValues(engine.WaterL, 0, cfg.WaterCapacityL);

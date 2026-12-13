@@ -7,6 +7,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Flywheel.Engine;
+using Flywheel.Plows;
 using Newtonsoft.Json;
 using ProtoBuf;
 using Vintagestory.API.Client;
@@ -38,6 +39,10 @@ public class FlywheelSettings
 {
     /// <summary>Log boiler and drive state every tick, prefixed [Flywheel]. Noisy.</summary>
     public bool DebugLogging = false;
+    /// <summary>Run the plow self-test (see PlowSelfTest) a few seconds after the server starts,
+    /// at the world spawn, and log PASS/FAIL. For development servers only: it builds and then
+    /// removes a soil pad high in the sky.</summary>
+    public bool DebugSelfTest = false;
 }
 
 /// <summary>config/fuels.json.</summary>
@@ -72,6 +77,8 @@ public class FlywheelModSystem : ModSystem
         this.api = api;
         api.RegisterEntity("EntityTractionEngine", typeof(EntityTractionEngine));
         api.RegisterItemClass("ItemTractionEngine", typeof(ItemTractionEngine));
+        api.RegisterEntity("EntityPlow", typeof(EntityPlow));
+        api.RegisterItemClass("ItemPlow", typeof(ItemPlow));
         api.RegisterEntityBehaviorClass("flywheelsteam", typeof(Effects.SteamVehicle));
         // Lets a rider be re-seated on the engine after a save/load.
         api.RegisterMountable(TractionEngineSeat.MountableClass, EntityRideableSeat.GetMountable);
@@ -191,6 +198,15 @@ public class FlywheelModSystem : ModSystem
             .SetMessageHandler<OpenBoilerPacket>(OnOpenBoilerPacket)
             .SetMessageHandler<ToggleGearPacket>(OnToggleGearPacket);
         RegisterCommands(api);
+        if (Settings.DebugSelfTest)
+        {
+            api.Event.ServerRunPhase(EnumServerRunPhase.RunGame, () =>
+                api.Event.RegisterCallback(_ =>
+                {
+                    var spawn = api.World.DefaultSpawnPosition;
+                    PlowSelfTest.Run(api, (int)spawn.X, (int)spawn.Z, null);
+                }, 3000));
+        }
     }
 
     private void OnOpenBoilerPacket(IServerPlayer player, OpenBoilerPacket packet)
@@ -258,6 +274,18 @@ public class FlywheelModSystem : ModSystem
                     engine.Pos.Yaw = caller.Pos.Yaw;
                     api.World.SpawnEntity(engine);
                     return TextCommandResult.Success("Spawned " + type.Code);
+                })
+            .EndSubCommand()
+            .BeginSubCommand("selftest")
+                .WithDescription("Plow self-test: builds a soil pad in the sky above you, plows it, checks the strip, cleans up")
+                .RequiresPrivilege(Privilege.controlserver)
+                .HandleWith(args =>
+                {
+                    var player = args.Caller.Player as IServerPlayer;
+                    Vec3d at = args.Caller.Entity.Pos.XYZ;
+                    PlowSelfTest.Run(api, (int)at.X, (int)at.Z,
+                        line => player?.SendMessage(GlobalConstants.GeneralChatGroup, line, EnumChatType.Notification));
+                    return TextCommandResult.Success("Plow self-test started; result in about 40 seconds.");
                 })
             .EndSubCommand();
     }

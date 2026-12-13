@@ -1,0 +1,107 @@
+{
+	"code": "plow",
+	"class": "EntityPlow",
+	"tags": ["inanimate", "vehicle"],
+	"variantgroups": [
+		{ "code": "size", "states": ["small", "medium", "large"] }
+	],
+	"weight": 800,
+	"attributes": {
+		"flywheelResistance": {
+			"low": { "cutLoad": 0.5, "cutSpeedMult": 0.75 },
+			"medium": { "cutLoad": 0.7, "cutSpeedMult": 0.65 },
+			"high": { "cutLoad": 0.9, "cutSpeedMult": 0.55 }
+		},
+		"flywheelByType": {
+			"*-small": {
+				"size": "small", "model": "P-1", "artAsset": "flywheel:config/plowart/small.json",
+				"modelYawOffsetDeg": 180, "maxArticulationDeg": 75,
+				"hitchRange": 0.75, "hitchAngleDeg": 35, "hitchMaxSpeed": 0.05, "hitchHintRange": 3,
+				"lowerSeconds": 2, "foldSeconds": 3.5, "minCutSpeed": 0.05, "syncIntervalMs": 250,
+				"parts": { "lower": "lower", "fold": "fold", "travel": "travel", "work": "work", "steer": "steer", "grade": "grade" }
+			},
+			"*-medium": {
+				"size": "medium", "model": "P-3", "artAsset": "flywheel:config/plowart/medium.json",
+				"modelYawOffsetDeg": 180, "maxArticulationDeg": 75,
+				"hitchRange": 0.75, "hitchAngleDeg": 35, "hitchMaxSpeed": 0.05, "hitchHintRange": 3,
+				"lowerSeconds": 2, "foldSeconds": 3.5, "minCutSpeed": 0.05, "syncIntervalMs": 250,
+				"parts": { "lower": "lower", "fold": "fold", "travel": "travel", "work": "work", "steer": "steer", "grade": "grade" }
+			},
+			"*-large": {
+				"size": "large", "model": "P-5", "artAsset": "flywheel:config/plowart/large.json",
+				"modelYawOffsetDeg": 180, "maxArticulationDeg": 75,
+				"hitchRange": 0.75, "hitchAngleDeg": 35, "hitchMaxSpeed": 0.05, "hitchHintRange": 3,
+				"lowerSeconds": 2, "foldSeconds": 3.5, "minCutSpeed": 0.05, "syncIntervalMs": 250,
+				"foldedWidth": 2.88, "foldedHeight": 2.98,
+				"parts": { "lower": "lower", "fold": "fold", "travel": "travel", "work": "work", "steer": "steer", "grade": "grade" }
+			}
+		}
+	},
+	"hitboxSizeByType": {
+		"*-small": { "x": 1.2, "y": 1.0 },
+		"*-medium": { "x": 1.6, "y": 1.0 },
+		"*-large": { "x": 2.4, "y": 1.2 }
+	},
+	"selectionBoxSizeByType": {
+		"*-small": { "x": 3.15, "y": 1.51 },
+		"*-medium": { "x": 4.57, "y": 1.25 },
+		"*-large": { "x": 6.19, "y": 2.42 }
+	},
+	"behaviorConfigs": {
+		"ellipsoidalrepulseagents": {
+			"movable": false,
+			"offset": { "x": 0, "y": 0, "z": 0 },
+			"radiusByType": {
+				"*-small": { "x": 0.7, "y": 0.9, "z": 1.5 },
+				"*-medium": { "x": 1.4, "y": 0.9, "z": 2.2 },
+				"*-large": { "x": 2.4, "y": 1.2, "z": 3.0 }
+			}
+		},
+		"passivephysics": {
+			"groundDragFactor": 1,
+			"airDragFallingFactor": 0.5,
+			"gravityFactor": 1.0
+		}
+	},
+	"client": {
+		"renderer": "Shape",
+		"size": 1.0,
+		"shapeByType": {
+			"*-small": { "base": "flywheel:entity/plow/small", "rotateY": 180 },
+			"*-medium": { "base": "flywheel:entity/plow/medium", "rotateY": 180 },
+			"*-large": { "base": "flywheel:entity/plow/large", "rotateY": 180 }
+		},
+		"texturesByType": {
+			"*-small": { "all": { "base": "flywheel:entity/plow/small" } },
+			"*-medium": { "all": { "base": "flywheel:entity/plow/medium" } },
+			"*-large": { "all": { "base": "flywheel:entity/plow/large" } }
+		},
+		"animationsByType": {
+			"*-large": [
+				{ "code": "lower", "animation": "lower", "blendMode": "Add", "clientSide": true },
+				{ "code": "travel", "animation": "travel", "blendMode": "Add", "clientSide": true },
+				{ "code": "work", "animation": "work", "blendMode": "Add", "clientSide": true },
+				{ "code": "steer", "animation": "steer", "blendMode": "Add", "clientSide": true },
+				{ "code": "grade", "animation": "grade", "blendMode": "Add", "clientSide": true },
+				{ "code": "fold", "animation": "fold", "blendMode": "Add", "clientSide": true }
+			],
+			"*": [
+				{ "code": "lower", "animation": "lower", "blendMode": "Add", "clientSide": true },
+				{ "code": "travel", "animation": "travel", "blendMode": "Add", "clientSide": true },
+				{ "code": "work", "animation": "work", "blendMode": "Add", "clientSide": true },
+				{ "code": "steer", "animation": "steer", "blendMode": "Add", "clientSide": true },
+				{ "code": "grade", "animation": "grade", "blendMode": "Add", "clientSide": true }
+			]
+		},
+		"behaviors": [
+			{ "code": "ellipsoidalrepulseagents" }
+		]
+	},
+	"server": {
+		"behaviors": [
+			{ "code": "ellipsoidalrepulseagents" },
+			{ "code": "passivephysics" }
+		]
+	},
+	"sounds": {}
+}

@@ -1,0 +1,55 @@
+{
+	"code": "plow",
+	"class": "ItemPlow",
+	"variantgroups": [
+		{ "code": "size", "states": ["small", "medium", "large"] }
+	],
+	"maxstacksize": 1,
+	"creativeinventory": { "general": ["*"], "items": ["*"] },
+	"shapeByType": {
+		"*-small": { "base": "flywheel:entity/plow/small" },
+		"*-medium": { "base": "flywheel:entity/plow/medium" },
+		"*-large": { "base": "flywheel:entity/plow/large" }
+	},
+	"texturesByType": {
+		"*-small": { "all": { "base": "flywheel:entity/plow/small" } },
+		"*-medium": { "all": { "base": "flywheel:entity/plow/medium" } },
+		"*-large": { "all": { "base": "flywheel:entity/plow/large" } }
+	},
+	"materialDensity": 3000,
+	"guiTransformByType": {
+		"*-small": {
+			"translation": { "x": 0, "y": 0, "z": 0 },
+			"rotation": { "x": -32, "y": -35, "z": -180 },
+			"origin": { "x": 0.5, "y": 0.75, "z": 0.5 },
+			"scale": 0.22
+		},
+		"*-medium": {
+			"translation": { "x": 0, "y": 0, "z": 0 },
+			"rotation": { "x": -32, "y": -35, "z": -180 },
+			"origin": { "x": 0.5, "y": 0.6, "z": 0.5 },
+			"scale": 0.16
+		},
+		"*-large": {
+			"translation": { "x": 0, "y": 0, "z": 0 },
+			"rotation": { "x": -32, "y": -35, "z": -180 },
+			"origin": { "x": 0.5, "y": 1.2, "z": 0.5 },
+			"scale": 0.12
+		}
+	},
+	"fpHandTransformByType": {
+		"*-small": { "rotation": { "x": 0, "y": 30, "z": 0 }, "origin": { "x": 0.5, "y": 0.75, "z": 0.5 }, "scale": 0.3 },
+		"*-medium": { "rotation": { "x": 0, "y": 30, "z": 0 }, "origin": { "x": 0.5, "y": 0.6, "z": 0.5 }, "scale": 0.22 },
+		"*-large": { "rotation": { "x": 0, "y": 30, "z": 0 }, "origin": { "x": 0.5, "y": 1.2, "z": 0.5 }, "scale": 0.16 }
+	},
+	"tpHandTransformByType": {
+		"*-small": { "translation": { "x": -1.2, "y": -0.6, "z": -0.8 }, "origin": { "x": 0.5, "y": 0.75, "z": 0.5 }, "scale": 0.15 },
+		"*-medium": { "translation": { "x": -1.2, "y": -0.6, "z": -0.8 }, "origin": { "x": 0.5, "y": 0.6, "z": 0.5 }, "scale": 0.11 },
+		"*-large": { "translation": { "x": -1.2, "y": -0.6, "z": -0.8 }, "origin": { "x": 0.5, "y": 1.2, "z": 0.5 }, "scale": 0.08 }
+	},
+	"groundTransformByType": {
+		"*-small": { "origin": { "x": 0.5, "y": 0.75, "z": 0.5 }, "scale": 0.25 },
+		"*-medium": { "origin": { "x": 0.5, "y": 0.6, "z": 0.5 }, "scale": 0.18 },
+		"*-large": { "origin": { "x": 0.5, "y": 1.2, "z": 0.5 }, "scale": 0.14 }
+	}
+}

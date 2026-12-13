@@ -8,6 +8,7 @@ using System;
 using System.IO;
 using System.Linq;
 using Flywheel.Effects;
+using Flywheel.Towing;
 using Flywheel.Gui;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -45,6 +46,8 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
     public const string AttrInGear = "fw-ingear";
     /// <summary>Out-of-gear crank revs (DriveController.NeutralRevs) for spectators' animation.</summary>
     public const string AttrRevs = "fw-revs";
+    /// <summary>Long: EntityId of the implement this engine tows; 0 = none. Saved and synced.</summary>
+    public const string AttrTowing = "flywheel:towing";
 
     private const int PublishIntervalMs = 250;
     private const int AmbientIntervalMs = 5000;
@@ -70,6 +73,11 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
     private float pubFire = -1f, pubLoad = -1f, pubRelief = -1f;
     private GuiDialogBoiler dialog;
     private EngineVisuals visuals;
+    private float towedMissing;
+    private long lastJackknifeMsgMs = -10000;
+
+    /// <summary>Server-only drive input with nobody in the seat (the plow self-test). Null = none.</summary>
+    public DriveInput? DebugInput;
 
     public override bool IsCreature => true;
     public override bool ApplyGravity => true;
@@ -142,10 +150,15 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
     private float SteamFire() =>
         Boiler.IsBurning ? GameMath.Clamp(Boiler.TargetTempC / Config.MaxTempC, 0f, 1f) : 0f;
 
-    /// <summary>0..1 work load: throttle while moving, or the revs while running out of gear.
-    /// Tow load joins this when implements land.</summary>
-    private float SteamLoad() => !Drive.InGear ? Drive.NeutralRevs
-        : Math.Abs(Drive.Speed) > 0.02f ? Math.Abs(Drive.Throttle) : 0f;
+    /// <summary>0..1 work load: throttle while moving, or the revs while running out of gear,
+    /// raised to a working implement's load.</summary>
+    private float SteamLoad()
+    {
+        float load = !Drive.InGear ? Drive.NeutralRevs
+            : Math.Abs(Drive.Speed) > 0.02f ? Math.Abs(Drive.Throttle) : 0f;
+        // A working implement makes the exhaust labour: max(throttle, cut load).
+        return Math.Max(load, Towed?.WorkLoad ?? 0f);
+    }
 
     /// <summary>Pressure as a fraction of the relief setting: valves lift at 1, reseat at 0.91.</summary>
     private float SteamRelief() => Boiler.ReliefFraction(Boiler.TempC, Boiler.WaterL, Config.ReliefTempC);
@@ -267,8 +280,77 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
     {
         base.OnGameTick(dt);
         UpdateSelectionBox();
+        CheckTowed(dt);
         if (sapi != null) ServerTick(dt);
         else visuals?.OnGameTick(dt);
+    }
+
+    // =====================================================================
+    //  Towing (the implement drives the linking; see EntityTowable)
+    // =====================================================================
+
+    public long TowingId => WatchedAttributes.GetLong(AttrTowing, 0);
+    /// <summary>The linked implement, or null (none, or not loaded yet).</summary>
+    public EntityTowable Towed { get; private set; }
+
+    /// <summary>Drawpin in this engine's local frame (+X forward), blocks.</summary>
+    public (double X, double Y, double Z) DrawpinLocal
+    {
+        get
+        {
+            float[] pin = Config.Drawpin;
+            var (x, z) = TowLink.FromArt(pin[0], pin[2], Config.ModelYawOffsetDeg);
+            return (x, pin[1], z);
+        }
+    }
+
+    /// <summary>World position of the drawpin.</summary>
+    public Vec3d DrawpinWorld()
+    {
+        var (lx, ly, lz) = DrawpinLocal;
+        var (dx, dz) = TowLink.Rotate(Pos.Yaw, lx, lz);
+        return new Vec3d(Pos.X + dx, Pos.Y + ly, Pos.Z + dz);
+    }
+
+    internal void AttachTowed(EntityTowable towed)
+    {
+        Towed = towed;
+        Drive.Tow = towed;
+        towedMissing = 0;
+    }
+
+    internal void DetachTowed(EntityTowable towed)
+    {
+        if (Towed != towed) return;
+        Towed = null;
+        Drive.Tow = null;
+    }
+
+    /// <summary>Drop a stale link; on the server, clear a towing record whose implement is really
+    /// gone (its area is loaded and it isn't there) after <see cref="EntityTowable.PartnerTimeoutSec"/>.</summary>
+    private void CheckTowed(float dt)
+    {
+        long id = TowingId;
+        if (Towed != null && (id != Towed.EntityId || !Towed.Alive || Towed.State == EnumEntityState.Despawned || Towed.TowedById != EntityId))
+        {
+            DetachTowed(Towed);
+        }
+        if (id == 0 || Towed != null || sapi == null) { towedMissing = 0; return; }
+        if (World.GetEntityById(id) is EntityTowable t && t.TowedById == EntityId) { towedMissing = 0; return; }
+
+        var ba = World.BlockAccessor;
+        for (int dx = -8; dx <= 8; dx += 16)
+        for (int dz = -8; dz <= 8; dz += 16)
+        {
+            if (ba.GetChunkAtBlockPos(new BlockPos((int)Pos.X + dx, (int)Pos.Y, (int)Pos.Z + dz, Pos.Dimension)) == null) return;
+        }
+        towedMissing += dt;
+        if (towedMissing >= EntityTowable.PartnerTimeoutSec)
+        {
+            World.Logger.Notification("[Flywheel] {0} {1} at {2}: towed implement {3} is missing; unhitched.", Code, EntityId, Pos.AsBlockPos, id);
+            WatchedAttributes.SetLong(AttrTowing, 0);
+            towedMissing = 0;
+        }
     }
 
     private void ServerTick(float dt)
@@ -285,7 +367,7 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
         // the engine on its own once the driver gets off.
         SimulateDrive(dt);
 
-        BoilerEvents events = Boiler.Tick(dt, ambientC, Drive.Throttle, Inv.TakeOneFuel);
+        BoilerEvents events = Boiler.Tick(dt, ambientC, Drive.Throttle, Inv.TakeOneFuel, 1f + (Towed?.WorkLoad ?? 0f));
         if ((events & BoilerEvents.BoiledDry) != 0) WarnBoiledDry();
 
         // Gauges go out at most every PublishIntervalMs, and only when they moved;
@@ -365,13 +447,24 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
         {
             input = new DriveInput { Forward = c.Forward, Backward = c.Backward, Left = c.Left, Right = c.Right };
         }
+        else if (seat == null && sapi != null && DebugInput.HasValue)
+        {
+            input = DebugInput.Value;
+        }
         Drive.InGear = InGear;
         Drive.Step(dt, input, Pressure);
+
+        if (Drive.Jackknifed && capi != null && IsLocalPlayerController
+            && World.ElapsedMilliseconds - lastJackknifeMsgMs > 2000)
+        {
+            lastJackknifeMsgMs = World.ElapsedMilliseconds;
+            capi.TriggerIngameError(this, "flywheel-jackknifed", Lang.Get("flywheel:msg-jackknifed"));
+        }
 
         bool authoritative = sapi != null ? seat == null : IsLocalPlayerController;
         if (!authoritative && sapi == null) return; // spectators: interpolation moves us
 
-        if (seat == null && Drive.Speed == 0f)
+        if (seat == null && Drive.Speed == 0f && !(sapi != null && DebugInput.HasValue))
         {
             // Parked: a heavy engine doesn't slide. Ground drag is off in the JSON so that
             // driving speed is exact; this is what holds it still instead.
@@ -394,6 +487,14 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
         Pos.Motion.Z = fwd.Z * perTick;
 
         if (authoritative) TryStepUp();
+
+        // The server only runs physics for entities some player tracks. The self-test drives
+        // with nobody online, so it moves the engine itself (flat pad, nothing to collide with).
+        if (sapi != null && DebugInput.HasValue && IsTracked == 0)
+        {
+            Pos.X += Pos.Motion.X * dt * 60.0;
+            Pos.Z += Pos.Motion.Z * dt * 60.0;
+        }
     }
 
     /// <summary>Server: the driver asked to change gear (hotkey). Only from (nearly) standing.</summary>
@@ -642,6 +743,13 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
             World.PlayerByUid(opener)?.InventoryManager.CloseInventory(Inv);
         }
 
+        // Whatever it tows is left where it stands.
+        if (TowingId != 0)
+        {
+            if (Towed != null) Towed.Unhitch();
+            else WatchedAttributes.SetLong(AttrTowing, 0);
+        }
+
         var stack = new ItemStack(item);
         Boiler.Extinguish(); // a burning fire is put out; the item that was burning is lost
         ItemTractionEngine.StoreContents(stack, Boiler.WaterL, Inv);
@@ -684,6 +792,7 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
         sb.AppendLine(Lang.Get("flywheel:info-temp", TempC));
         sb.AppendLine(Lang.Get("flywheel:info-pressure", Pressure * 100f));
         if (!InGear) sb.AppendLine(Lang.Get("flywheel:info-out-of-gear"));
+        if (Towed != null) sb.AppendLine(Towed.StatusText);
         return sb.ToString();
     }
 
@@ -697,7 +806,8 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
             "{0}: water {1:0.0}/{2:0} L, temp {3:0} °C, pressure {4:0}%, fire {5} ({6:0.0}/{7:0.0} s), speed {8:0.00} b/s, {10}, ambient {9:0} °C",
             Code, WaterL, Config.WaterCapacityL, TempC, Pressure * 100f,
             CurrentFuelCode ?? "out", FuelTimer, FuelTimerTotal, Drive.Speed, ambientC,
-            InGear ? "in gear" : $"out of gear, revs {Drive.NeutralRevs:0.00}");
+            InGear ? "in gear" : $"out of gear, revs {Drive.NeutralRevs:0.00}")
+            + (Towed != null ? $", towing {Towed.StatusText} at {Towed.ArticulationDeg:0}°" : TowingId != 0 ? ", towing (not loaded)" : "");
     }
 
     public void DebugSetWater(float litres)

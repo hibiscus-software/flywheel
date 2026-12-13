@@ -129,3 +129,36 @@ Useful: `/flywheel info`, `/flywheel boiler water 40`, `/flywheel boiler temp 20
 | The selection outline hugs the body at 0°, 45° and 90° headings; it doesn't select from well off the sides | ☐ | ☐ |
 | Right-click help lists "Fill boiler with water" with bucket/jug icons | ☐ | ☐ |
 | Beyond 72 blocks no particles spawn. Breaking or picking up the engine stops all particles | ☐ | ☐ |
+
+## M5. Plows, towing and hitching
+
+Useful: `/flywheel info` (shows the towed plow and its articulation), `/flywheel selftest`.
+
+| Check | SP | DS |
+|---|---|---|
+| Creative shows Small / Medium / Large Plow (P-1 / P-3 / P-5); each crafts from iron plates and planks | ☐ | ☐ |
+| Placing a plow puts its hitch eye toward you; a cramped spot is refused with "not enough room" | ☐ | ☐ |
+| No flickering faces on the plow wheels, coulters or frame | ☐ | ☐ |
+| Back the matching engine up to the eye and press `U`: it hitches ("Hitched P-3", clank), the eye sits on the drawpin, nothing pops | ☐ | ☐ |
+| Sneak + right-click the plow on foot does the same hitch / unhitch | ☐ | ☐ |
+| A mismatched size is refused ("Size mismatch: P-5 needs a large engine"); so are a moving engine ("Stop the engine first"), a far eye ("Too far from the plow eye") and a crooked approach | ☐ | ☐ |
+| `U`, `L` and `K` do nothing vanilla (handbook is H, journal is J); rebinding them in the controls menu works | ☐ | ☐ |
+| Straight driving: the plow trails straight and its wheels roll at ground speed, no skid | ☐ | ☐ |
+| Turning: the plow swings about the drawpin and its tail tracks inside the engine's path | ☐ | ☐ |
+| Full lock at speed: the turn widens instead of folding past ~75° (jackknife limit) | ☐ | ☐ |
+| Reversing into a jackknife stops the engine with "Jackknifed: drive forward to straighten."; forward straightens it | ☐ | ☐ |
+| `L`: the lift lowers in 2 s and raises again; pressing it mid-stroke reverses smoothly | ☐ | ☐ |
+| The coulters and shares turn only while cutting | ☐ | ☐ |
+| P-5, `K` from Working: it raises fully, then the wings fold (pins withdraw, 95° swing, pins seat) and the chains meet the hooks. `K` again unfolds; `L` only lowers once the wings are out | ☐ | ☐ |
+| Plowing grass soil leaves farmland strips 1, 3 and 5 blocks wide; tall grass on top is ploughed under | ☐ | ☐ |
+| Stone, sand and gravel are untouched; so is claimed land you can't build on | ☐ | ☐ |
+| While cutting the engine slows (×0.75 / 0.65 / 0.55), the exhaust beat labours, and water use rises | ☐ | ☐ |
+| Hover info and the boiler GUI's top line read e.g. `P-3 · Working · cutting` | ☐ | ☐ |
+| Up and down slopes the plow pitches with the ground (`grade`, within ±6°) | ☐ | ☐ |
+| Unhitch on a slope: the plow stays put, doesn't slide or float; `U` again re-hitches | ☐ | ☐ |
+| Sneak + left-click picks up an unhitched, raised plow; a hitched, lowered or folded one says why not | ☐ | ☐ |
+| Picking up the engine leaves its plow unhitched where it stands | ☐ | ☐ |
+| Save and reload while hitched: the pair re-links and drives on. Repeat with the pair across a chunk border | ☐ | ☐ |
+| Spectator B sees the plow follow A's engine smoothly, with no yaw jitter in turns | — | ☐ |
+| A late joiner sees a folded P-5 already folded and a lowered plow already lowered | — | ☐ |
+| `/flywheel selftest` logs `Plow self-test PASS` | ☐ | ☐ |

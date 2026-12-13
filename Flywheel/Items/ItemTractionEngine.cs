@@ -103,12 +103,17 @@ public class ItemTractionEngine : Item
     /// from a quarter block up (snow layers and carpets don't count) to the boiler top. Probed with
     /// thin columns every ≤ 0.25 blocks.
     /// </summary>
-    public static bool FootprintClear(IWorldAccessor world, Vec3d at, float yaw, EngineConfig cfg)
+    public static bool FootprintClear(IWorldAccessor world, Vec3d at, float yaw, EngineConfig cfg) =>
+        FootprintClear(world, at, yaw, cfg.Length, cfg.Width, cfg.BodyHeight);
+
+    /// <summary>The same probe for any oriented length × width × height footprint centred on
+    /// <paramref name="at"/> (length along Forward(yaw)).</summary>
+    public static bool FootprintClear(IWorldAccessor world, Vec3d at, float yaw, double length, double width, double height)
     {
         const double inset = 0.1, step = 0.25;
         Vec3f fwd = EntityTractionEngine.Forward(yaw);
-        var column = new Cuboidf(-0.05f, 0.25f, -0.05f, 0.05f, cfg.BodyHeight, 0.05f);
-        double halfL = cfg.Length / 2.0 - inset, halfW = cfg.Width / 2.0 - inset;
+        var column = new Cuboidf(-0.05f, 0.25f, -0.05f, 0.05f, (float)height, 0.05f);
+        double halfL = length / 2.0 - inset, halfW = width / 2.0 - inset;
         int nl = (int)System.Math.Ceiling(2 * halfL / step), nw = (int)System.Math.Ceiling(2 * halfW / step);
         var probe = new Vec3d();
         for (int i = 0; i <= nl; i++)

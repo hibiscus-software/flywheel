@@ -1,0 +1,32 @@
+[
+	{
+		"ingredientPattern": "PP,BB",
+		"width": 2,
+		"height": 2,
+		"ingredients": {
+			"P": { "type": "item", "code": "game:metalplate-iron" },
+			"B": { "type": "item", "code": "game:plank-*" }
+		},
+		"output": { "type": "item", "code": "flywheel:plow-small" }
+	},
+	{
+		"ingredientPattern": "PPP,BBB",
+		"width": 3,
+		"height": 2,
+		"ingredients": {
+			"P": { "type": "item", "code": "game:metalplate-iron" },
+			"B": { "type": "item", "code": "game:plank-*" }
+		},
+		"output": { "type": "item", "code": "flywheel:plow-medium" }
+	},
+	{
+		"ingredientPattern": "PPP,PBP,BBB",
+		"width": 3,
+		"height": 3,
+		"ingredients": {
+			"P": { "type": "item", "code": "game:metalplate-iron" },
+			"B": { "type": "item", "code": "game:plank-*" }
+		},
+		"output": { "type": "item", "code": "flywheel:plow-large" }
+	}
+]

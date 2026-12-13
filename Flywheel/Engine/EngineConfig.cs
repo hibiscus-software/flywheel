@@ -78,6 +78,9 @@ public class EngineConfig
 
     /// <summary>Reserved for implements (towing strength).</summary>
     public float TowStrength = 1f;
+    /// <summary>Drawpin in art coordinates (the kit's ground-centred blocks, forward −X), as in
+    /// docs/art/plow-engine-pins.json. Turned by <see cref="ModelYawOffsetDeg"/> into the local frame.</summary>
+    public float[] Drawpin = { 1.55659f, 0.36465f, 0f };
 
     /// <summary>Clamp nonsense values from hand-edited JSON so the sim can't divide by zero.</summary>
     public EngineConfig Sanitize()
@@ -97,6 +100,7 @@ public class EngineConfig
         if (Width < 0.5f) Width = 0.5f;
         if (BodyHeight < 0.5f) BodyHeight = 0.5f;
         Parts ??= new EngineParts();
+        if (Drawpin == null || Drawpin.Length != 3) Drawpin = new[] { Length / 2f, 0.4f, 0f };
         return this;
     }
 }

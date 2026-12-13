@@ -1,0 +1,310 @@
+{
+  "size": "large",
+  "shares": 5,
+  "workWidthBlocks": 5,
+  "transportWidthBlocks": 3,
+  "wheelRadius": 0.47,
+  "resistance": "high",
+  "foldable": true,
+  "forward": "-X",
+  "units": "blocks",
+  "up": "+Y",
+  "nativeCenter": [
+    8,
+    0,
+    8
+  ],
+  "matchingEngineDrawpin": [
+    3.04717,
+    0.7511,
+    0.0
+  ],
+  "originRelativeToEngine": [
+    5.92217,
+    0,
+    0
+  ],
+  "attachments": {
+    "hitch": {
+      "owner": "Carrier",
+      "pointInOwnerUnits": [
+        -1.17,
+        0.315,
+        0.85
+      ],
+      "raisedBlocks": [
+        -2.875,
+        0.7511,
+        0.0
+      ]
+    },
+    "frontnear": {
+      "owner": "FrontNear",
+      "pointInOwnerUnits": [
+        0.91,
+        0.91,
+        1.615
+      ],
+      "raisedBlocks": [
+        -1.5,
+        0.47,
+        1.27875
+      ]
+    },
+    "frontfar": {
+      "owner": "FrontFar",
+      "pointInOwnerUnits": [
+        0.91,
+        0.91,
+        1.615
+      ],
+      "raisedBlocks": [
+        -1.5,
+        0.47,
+        -1.27875
+      ]
+    },
+    "rearnear": {
+      "owner": "RearNear",
+      "pointInOwnerUnits": [
+        0.91,
+        0.91,
+        1.615
+      ],
+      "raisedBlocks": [
+        -0.485,
+        0.47,
+        1.27875
+      ]
+    },
+    "rearfar": {
+      "owner": "RearFar",
+      "pointInOwnerUnits": [
+        0.91,
+        0.91,
+        1.615
+      ],
+      "raisedBlocks": [
+        -0.485,
+        0.47,
+        -1.27875
+      ]
+    },
+    "soil1": {
+      "owner": "Standard1",
+      "pointInOwnerUnits": [
+        -0.56,
+        -8.29,
+        0.695
+      ],
+      "raisedBlocks": [
+        1.56875,
+        0.2575,
+        -1.0
+      ]
+    },
+    "toe1": {
+      "owner": "Standard1",
+      "pointInOwnerUnits": [
+        -6.75,
+        -8.425,
+        -4.925
+      ],
+      "raisedBlocks": [
+        1.181875,
+        0.2490625,
+        -1.35125
+      ]
+    },
+    "soil2": {
+      "owner": "Standard2",
+      "pointInOwnerUnits": [
+        -0.56,
+        -8.29,
+        0.695
+      ],
+      "raisedBlocks": [
+        0.94375,
+        0.2575,
+        0.0
+      ]
+    },
+    "toe2": {
+      "owner": "Standard2",
+      "pointInOwnerUnits": [
+        -6.75,
+        -8.425,
+        -4.925
+      ],
+      "raisedBlocks": [
+        0.556875,
+        0.2490625,
+        -0.35125
+      ]
+    },
+    "soil3": {
+      "owner": "Standard3",
+      "pointInOwnerUnits": [
+        -0.56,
+        -8.29,
+        0.695
+      ],
+      "raisedBlocks": [
+        1.56875,
+        0.2575,
+        1.0
+      ]
+    },
+    "toe3": {
+      "owner": "Standard3",
+      "pointInOwnerUnits": [
+        -6.75,
+        -8.425,
+        -4.925
+      ],
+      "raisedBlocks": [
+        1.181875,
+        0.2490625,
+        0.64875
+      ]
+    },
+    "hookfar": {
+      "owner": "WingFar",
+      "pointInOwnerUnits": [
+        1.055,
+        2.055,
+        13.015
+      ],
+      "raisedBlocks": [
+        2.296875,
+        1.136875,
+        -1.234375
+      ]
+    },
+    "soil4": {
+      "owner": "Standard4",
+      "pointInOwnerUnits": [
+        -0.56,
+        -8.29,
+        0.695
+      ],
+      "raisedBlocks": [
+        2.63125,
+        0.2575,
+        -2.0
+      ]
+    },
+    "toe4": {
+      "owner": "Standard4",
+      "pointInOwnerUnits": [
+        -6.75,
+        -8.425,
+        -4.925
+      ],
+      "raisedBlocks": [
+        2.244375,
+        0.2490625,
+        -2.35125
+      ]
+    },
+    "chainfar": {
+      "owner": "ChainFar",
+      "pointInOwnerUnits": [
+        0.21,
+        24.51965,
+        0.235
+      ],
+      "raisedBlocks": [
+        2.296875,
+        1.136875,
+        -1.234375
+      ]
+    },
+    "hooknear": {
+      "owner": "WingNear",
+      "pointInOwnerUnits": [
+        1.055,
+        2.055,
+        10.215
+      ],
+      "raisedBlocks": [
+        2.296875,
+        1.136875,
+        1.234375
+      ]
+    },
+    "soil5": {
+      "owner": "Standard5",
+      "pointInOwnerUnits": [
+        -0.56,
+        -8.29,
+        0.695
+      ],
+      "raisedBlocks": [
+        2.63125,
+        0.2575,
+        2.0
+      ]
+    },
+    "toe5": {
+      "owner": "Standard5",
+      "pointInOwnerUnits": [
+        -6.75,
+        -8.425,
+        -4.925
+      ],
+      "raisedBlocks": [
+        2.244375,
+        0.2490625,
+        1.64875
+      ]
+    },
+    "chainnear": {
+      "owner": "ChainNear",
+      "pointInOwnerUnits": [
+        0.21,
+        24.51965,
+        0.235
+      ],
+      "raisedBlocks": [
+        2.296875,
+        1.136875,
+        1.234375
+      ]
+    }
+  },
+  "wheelJoints": [
+    "FrontNear",
+    "FrontFar",
+    "RearNear",
+    "RearFar"
+  ],
+  "coulters": [
+    "Coulter1",
+    "Coulter2",
+    "Coulter3",
+    "Coulter4",
+    "Coulter5"
+  ],
+  "liftTravel": 0.41875,
+  "showcaseFrames": 570,
+  "cycleWorkingFrames": [
+    90,
+    210
+  ],
+  "boundsRaised": [
+    [
+      -2.955,
+      0.0,
+      -2.470938
+    ],
+    [
+      3.23882,
+      2.42125,
+      2.403149
+    ]
+  ],
+  "cuboids": 1042,
+  "animatedNodes": 25,
+  "quads": 5590
+}

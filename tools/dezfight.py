@@ -247,9 +247,9 @@ def fix_file(path, max_passes=8):
 def main():
     check = "--check" in sys.argv
     args = [a for a in sys.argv[1:] if a != "--check"]
-    paths = args or [
-        Path(__file__).resolve().parent.parent / "Flywheel/assets/flywheel/shapes/entity/tractionengine" / f"{s}.json"
-        for s in ("small", "medium", "large")]
+    shapes = Path(__file__).resolve().parent.parent / "Flywheel/assets/flywheel/shapes/entity"
+    paths = args or [shapes / kind / f"{s}.json"
+                     for kind in ("tractionengine", "plow") for s in ("small", "medium", "large")]
     left = 0
     for p in paths:
         if check:

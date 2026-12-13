@@ -1,0 +1,263 @@
+/*
+ * Copyright (C), 2026 Hibiscus Software. Some rights reserved. This work is
+ * licensed under the terms of the MIT license which can be found in the
+ * root directory of this project.
+ */
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Flywheel.Engine;
+using Flywheel.Towing;
+using Vintagestory.API.Common;
+using Vintagestory.API.Common.Entities;
+using Vintagestory.API.Config;
+using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
+
+namespace Flywheel.Plows;
+
+/// <summary>
+/// Server self-test for the plow (ModConfig <c>debugSelfTest</c>, or <c>/flywheel selftest</c>):
+/// on a flat grass-soil pad high in the sky, spawn a medium engine and plow, hitch them, lower
+/// the plow, drive straight for 20 seconds, then check that a 3-block-wide strip of farmland lies
+/// behind and nothing outside it changed. Cleans up after itself and logs the result.
+/// </summary>
+public sealed class PlowSelfTest
+{
+    private const string Size = "medium";
+    private const int HalfWidth = 4, Ahead = 60, Behind = 10;
+    private const float DriveSeconds = 20f;
+
+    private readonly ICoreServerAPI api;
+    private readonly Action<string> report;
+    private readonly int x0, y0, z0;
+    private long listener;
+    private float clock;
+    private int stage;
+    private EntityTractionEngine engine;
+    private EntityPlow plow;
+    private double driveStartZ, driveEndZ;
+
+    private PlowSelfTest(ICoreServerAPI api, int x, int z, Action<string> report)
+    {
+        this.api = api;
+        this.report = report;
+        x0 = x;
+        z0 = z;
+        y0 = api.WorldManager.MapSizeY - 40;
+    }
+
+    /// <summary>Start the test at column (x, z). Results go to <paramref name="report"/> and the log.</summary>
+    public static void Run(ICoreServerAPI api, int x, int z, Action<string> report)
+    {
+        var test = new PlowSelfTest(api, x, z, report);
+        test.LoadChunks();
+        test.listener = api.Event.RegisterGameTickListener(test.Tick, 50);
+    }
+
+    private IEnumerable<(int cx, int cz)> Columns()
+    {
+        int cs = GlobalConstants.ChunkSize;
+        for (int x = x0 - HalfWidth; x <= x0 + HalfWidth; x += 1)
+        for (int z = z0 - Ahead; z <= z0 + Behind; z += 1)
+            yield return (x / cs, z / cs);
+    }
+
+    private void LoadChunks()
+    {
+        foreach (var (cx, cz) in Columns().Distinct())
+        {
+            api.WorldManager.LoadChunkColumnPriority(cx, cz, new ChunkLoadOptions { KeepLoaded = true });
+        }
+    }
+
+    private bool ChunksLoaded()
+    {
+        int cs = GlobalConstants.ChunkSize;
+        return Columns().Distinct().All(c => api.WorldManager.GetChunk(c.cx, y0 / cs, c.cz) != null);
+    }
+
+    private void Tick(float dt)
+    {
+        clock += dt;
+        try
+        {
+            switch (stage)
+            {
+                case 0: // wait for the chunks
+                    if (ChunksLoaded()) { BuildPad(); Spawn(); stage = 1; clock = 0; }
+                    else if (clock > 60f) Finish(false, "chunks never loaded");
+                    break;
+                case 1: // let both initialise, then fire up and hitch
+                    if (clock < 1f) break;
+                    engine.DebugSetWater(engine.Config.WaterCapacityL);
+                    engine.DebugSetTemp(engine.Config.WorkingTempC + 5f);
+                    engine.DebugSetFuel(600f);
+                    if (!HitchIt()) return;
+                    plow.SelfTestTiller = true;
+                    plow.SetTarget(PlowTarget.Working);
+                    stage = 2; clock = 0;
+                    break;
+                case 2: // lowering takes 2 s
+                    if (clock < plow.Config.LowerSeconds + 0.5f) break;
+                    if (!plow.Lift.AtWorkingDepth) { Finish(false, $"plow not at working depth: {plow.DescribeState()}"); return; }
+                    driveStartZ = plow.Pos.Z;
+                    engine.DebugInput = new DriveInput { Forward = true };
+                    stage = 3; clock = 0;
+                    break;
+                case 3: // drive straight
+                    if ((int)(clock - dt) != (int)clock)
+                    {
+                        FlywheelModSystem.Debug(api, "self-test t={0:0}s engine {1} speed {2:0.00}; {3}",
+                            clock, engine.Pos.XYZ, engine.Drive.Speed, plow.DescribeState());
+                    }
+                    if (clock < DriveSeconds) break;
+                    engine.DebugInput = new DriveInput();
+                    stage = 4; clock = 0;
+                    break;
+                case 4: // coast to a stop, then check
+                    if (Math.Abs(engine.Drive.Speed) > 0.01f && clock < 15f) break;
+                    engine.DebugInput = null;
+                    driveEndZ = plow.Pos.Z;
+                    Check();
+                    break;
+            }
+        }
+        catch (Exception e)
+        {
+            Finish(false, "exception: " + e);
+        }
+    }
+
+    private Block Soil => api.World.GetBlock(new AssetLocation("game:soil-medium-normal"));
+
+    private void BuildPad()
+    {
+        IBlockAccessor ba = api.World.BlockAccessor;
+        int soil = Soil.BlockId;
+        var pos = new BlockPos(0, 0, 0, 0);
+        for (int x = x0 - HalfWidth; x <= x0 + HalfWidth; x++)
+        for (int z = z0 - Ahead; z <= z0 + Behind; z++)
+        {
+            pos.Set(x, y0, z);
+            ba.SetBlock(soil, pos);
+            for (int y = 1; y <= 5; y++) { pos.Set(x, y0 + y, z); ba.SetBlock(0, pos); }
+        }
+    }
+
+    private void ClearPad()
+    {
+        IBlockAccessor ba = api.World.BlockAccessor;
+        var pos = new BlockPos(0, 0, 0, 0);
+        for (int x = x0 - HalfWidth; x <= x0 + HalfWidth; x++)
+        for (int z = z0 - Ahead; z <= z0 + Behind; z++)
+        for (int y = 0; y <= 5; y++)
+        {
+            pos.Set(x, y0 + y, z);
+            ba.SetBlock(0, pos);
+        }
+    }
+
+    private void Spawn()
+    {
+        EntityProperties engineType = api.World.GetEntityType(new AssetLocation(FlywheelModSystem.Domain, "tractionengine-" + Size));
+        EntityProperties plowType = api.World.GetEntityType(new AssetLocation(FlywheelModSystem.Domain, "plow-" + Size));
+        engine = (EntityTractionEngine)api.World.ClassRegistry.CreateEntity(engineType);
+        engine.Pos.SetPos(x0 + 0.5, y0 + 1, z0 + 0.5);
+        engine.Pos.Yaw = 0f; // Forward(0) is −Z: drives toward the far end of the pad
+        engine.AlwaysActive = true;
+        api.World.SpawnEntity(engine);
+
+        plow = (EntityPlow)api.World.ClassRegistry.CreateEntity(plowType);
+        plow.Pos.SetPos(x0 + 0.5, y0 + 1, z0 + 4.5); // roughly behind; the hitch snaps it onto the pin
+        plow.Pos.Yaw = 0f;
+        plow.AlwaysActive = true;
+        api.World.SpawnEntity(plow);
+    }
+
+    private bool HitchIt()
+    {
+        // Put the eye on the pin first, then run the same rules a player's hitch runs.
+        var (lx, ly, lz) = engine.DrawpinLocal;
+        var link = new TowLink { PinX = lx, PinY = ly, PinZ = lz, EyeX = plow.Link.EyeX, EyeY = plow.Link.EyeY, EyeZ = plow.Link.EyeZ };
+        var pin = link.PinWorld(engine.Pos.X, engine.Pos.Y, engine.Pos.Z, engine.Pos.Yaw);
+        var origin = link.TowedOrigin(pin.X, pin.Y, pin.Z, engine.Pos.Yaw);
+        plow.Pos.SetPos(origin.X, origin.Y, origin.Z);
+        plow.Pos.Yaw = engine.Pos.Yaw;
+
+        var candidate = new HitchCandidate
+        {
+            PinToEye = engine.DrawpinWorld().DistanceTo(plow.EyeWorld()),
+            YawDelta = engine.Pos.Yaw - plow.Pos.Yaw,
+            EngineSpeed = engine.Drive.Speed,
+            SizesMatch = engine.Size == plow.TowSize,
+            EngineLinked = engine.TowingId != 0,
+            TowedLinked = plow.IsHitched,
+        };
+        HitchResult result = HitchRules.Check(candidate, plow.Limits);
+        if (result != HitchResult.Ok) { Finish(false, "hitch refused: " + result); return false; }
+        plow.Hitch(engine);
+        return true;
+    }
+
+    private void Check()
+    {
+        IBlockAccessor ba = api.World.BlockAccessor;
+        var farmland = new List<(int x, int z)>();
+        int stray = 0, changed = 0;
+        var pos = new BlockPos(0, 0, 0, 0);
+        for (int x = x0 - HalfWidth; x <= x0 + HalfWidth; x++)
+        for (int z = z0 - Ahead; z <= z0 + Behind; z++)
+        {
+            pos.Set(x, y0, z);
+            string path = ba.GetBlock(pos).Code?.Path ?? "air";
+            if (path.StartsWith("farmland"))
+            {
+                farmland.Add((x, z));
+                if (Math.Abs(x - x0) > 1) stray++;
+            }
+            else if (path != Soil.Code.Path) changed++;
+        }
+
+        string detail;
+        bool pass;
+        if (farmland.Count == 0)
+        {
+            pass = false;
+            detail = "no farmland at all";
+        }
+        else
+        {
+            int zMin = farmland.Min(f => f.z), zMax = farmland.Max(f => f.z);
+            int rows = 0, gaps = 0;
+            for (int z = zMin + 1; z <= zMax - 1; z++)
+            {
+                rows++;
+                for (int x = x0 - 1; x <= x0 + 1; x++) if (!farmland.Contains((x, z))) gaps++;
+            }
+            pass = stray == 0 && changed == 0 && gaps == 0 && rows >= 10;
+            detail = $"{rows} full rows checked (z {zMin}..{zMax}), {gaps} gaps, {stray} stray farmland, {changed} other changes";
+        }
+        Finish(pass, $"{detail}; plow moved {driveStartZ - driveEndZ:0.0} blocks, tilled {plow.TilledCount}; {engine.DescribeState()}");
+    }
+
+    private void Finish(bool pass, string detail)
+    {
+        api.Event.UnregisterGameTickListener(listener);
+        string line = $"[Flywheel] Plow self-test {(pass ? "PASS" : "FAIL")}: {detail}";
+        if (pass) api.Logger.Notification(line); else api.Logger.Error(line);
+        report?.Invoke(line);
+        try
+        {
+            if (plow != null && plow.IsHitched) plow.Unhitch();
+            plow?.Die(EnumDespawnReason.Removed);
+            engine?.Die(EnumDespawnReason.Removed);
+            ClearPad();
+        }
+        catch (Exception e)
+        {
+            api.Logger.Error("[Flywheel] Plow self-test cleanup failed: {0}", e.Message);
+        }
+    }
+}

@@ -1,0 +1,122 @@
+{
+  "size": "small",
+  "shares": 1,
+  "workWidthBlocks": 1,
+  "transportWidthBlocks": 1.5,
+  "wheelRadius": 0.36,
+  "resistance": "low",
+  "foldable": false,
+  "forward": "-X",
+  "units": "blocks",
+  "up": "+Y",
+  "nativeCenter": [
+    8,
+    0,
+    8
+  ],
+  "matchingEngineDrawpin": [
+    1.55659,
+    0.36465,
+    0.0
+  ],
+  "originRelativeToEngine": [
+    3.11909,
+    0,
+    0
+  ],
+  "attachments": {
+    "hitch": {
+      "owner": "Carrier",
+      "pointInOwnerUnits": [
+        -1.17,
+        0.315,
+        0.85
+      ],
+      "raisedBlocks": [
+        -1.5625,
+        0.36465,
+        0.0
+      ]
+    },
+    "frontnear": {
+      "owner": "FrontNear",
+      "pointInOwnerUnits": [
+        0.91,
+        0.91,
+        1.615
+      ],
+      "raisedBlocks": [
+        -0.391875,
+        0.36,
+        0.59125
+      ]
+    },
+    "frontfar": {
+      "owner": "FrontFar",
+      "pointInOwnerUnits": [
+        0.91,
+        0.91,
+        1.615
+      ],
+      "raisedBlocks": [
+        -0.391875,
+        0.36,
+        -0.59125
+      ]
+    },
+    "soil1": {
+      "owner": "Standard1",
+      "pointInOwnerUnits": [
+        -0.56,
+        -6.38,
+        0.695
+      ],
+      "raisedBlocks": [
+        0.90125,
+        0.2575,
+        0.0
+      ]
+    },
+    "toe1": {
+      "owner": "Standard1",
+      "pointInOwnerUnits": [
+        -6.75,
+        -6.515,
+        -4.925
+      ],
+      "raisedBlocks": [
+        0.514375,
+        0.2490625,
+        -0.35125
+      ]
+    }
+  },
+  "wheelJoints": [
+    "FrontNear",
+    "FrontFar"
+  ],
+  "coulters": [
+    "Coulter1"
+  ],
+  "liftTravel": 0.41875,
+  "showcaseFrames": 285,
+  "cycleWorkingFrames": [
+    90,
+    210
+  ],
+  "boundsRaised": [
+    [
+      -1.6425,
+      -0.0,
+      -0.725312
+    ],
+    [
+      1.50882,
+      1.51,
+      0.725312
+    ]
+  ],
+  "cuboids": 292,
+  "animatedNodes": 7,
+  "quads": 1582
+}

@@ -80,7 +80,9 @@ public class Boiler
     /// <param name="throttle">0..1, how hard the engine is working (|speed| / top speed).</param>
     /// <param name="takeFuel">Removes one whitelisted fuel item from the firebox and returns its
     /// burn info, or returns null when the firebox has no fuel.</param>
-    public BoilerEvents Tick(float dt, float ambientC, float throttle, Func<FuelInfo> takeFuel)
+    /// <param name="driveUseMult">Multiplies the throttle's share of steam use (at least 1): a
+    /// cutting plow makes it 1 + cutLoad.</param>
+    public BoilerEvents Tick(float dt, float ambientC, float throttle, Func<FuelInfo> takeFuel, float driveUseMult = 1f)
     {
         if (dt <= 0f) return BoilerEvents.None;
         var events = BoilerEvents.None;
@@ -115,7 +117,7 @@ public class Boiler
         // Steam use, only once there's pressure to use.
         if (TempC > BoilingC && WaterL > 0f)
         {
-            float use = dt * (Config.IdleUse + throttle * Config.DriveUse) * Pressure;
+            float use = dt * (Config.IdleUse + throttle * Config.DriveUse * Math.Max(1f, driveUseMult)) * Pressure;
             if (ReliefOpen) use += dt * Config.ReliefWaterUse;
             WaterL -= use;
             if (WaterL <= 0f)
