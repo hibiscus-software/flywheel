@@ -217,9 +217,23 @@ The animator advances frames at `30 × dt × AnimationSpeed`; negative plays bac
 The art has no seat element, and the `seat` point floats 0.86 blocks above the footplate, so a
 rider placed there stood on top of the coal bunker. The seat's `riderOffset` (blocks, +X
 forward) moves the rider onto the front edge of the bunker: small (−0.19, −0.22), medium
-(−0.22, −0.17), large (−0.25, −0.10). The rider sits in the player's `sitflooredge` pose, legs
-over the footplate, facing the chimney. `TractionEngineSeat` starts that animation and reports it
-as the seat's suggested animation, because vanilla only does that for animal rideables.
+(−0.22, −0.17), large (−0.25, −0.10). The rider sits in the player's `sitboatidle` pose, facing
+the chimney. `TractionEngineSeat` starts that animation and reports it as the seat's suggested
+animation, because vanilla only does that for animal rideables. Don't use `sitflooredge`: it plays
+the `sitidle` clip, which the player's floor-sitting logic stops every tick unless the player is
+sitting on a block edge.
+
+Vanilla sets the rider's yaw to entity yaw plus the point's own `rotationY`. That doesn't include
+the yaw pivot, so `TractionEngineSeat.SeatPosition` adds `modelYawOffsetDeg`. Without it the
+rider's body faces the footplate.
+
+### Yaw pivot and animation
+
+`EngineShape` wraps the model in a pivot element. `Shape.Clone()` copies each element's cached
+inverse bind matrix (`inverseModelTransform`), and the source shape's were computed without the
+pivot. The animator multiplies each animated joint by that inverse, so stale matrices apply the
+pivot turn twice, and every moving part (wheels, crank, steering) lands in a mirrored spot in the
+air. `EngineShape` clears the caches after wrapping, and `InitForAnimations` rebuilds them.
 
 ### Collision, selection, push-out, placement
 

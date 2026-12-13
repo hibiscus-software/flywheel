@@ -55,6 +55,13 @@ public static class EngineShape
             };
             pivot.ResolveReferences();
             shape.Elements = new[] { pivot };
+
+            // Clone() copies each element's cached inverse bind matrix, and the source shape's
+            // were computed without the pivot. The animator multiplies every animated joint by
+            // that inverse, so stale ones apply the pivot turn twice and fling moving parts
+            // (wheels, crank, steering) to mirrored spots. Clear them; InitForAnimations rebuilds
+            // them from the new parent chain.
+            ClearInverseTransforms(shape.Elements);
         }
 
         ShapeElement steer = shape.GetElementByName(cfg.Parts.Steer);
@@ -76,6 +83,16 @@ public static class EngineShape
             Cache.Add(source, shape);
         }
         return shape;
+    }
+
+    private static void ClearInverseTransforms(ShapeElement[] elements)
+    {
+        if (elements == null) return;
+        foreach (ShapeElement e in elements)
+        {
+            e.inverseModelTransform = null;
+            ClearInverseTransforms(e.Children);
+        }
     }
 
     /// <summary>A pose clip for the steering element: we place its frame directly, never play it.
