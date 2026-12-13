@@ -5,17 +5,33 @@
  */
 
 using Vintagestory.API.Common;
+using Vintagestory.GameContent;
 
 namespace Flywheel.Engine;
 
-/// <summary>Firebox inventory: every slot accepts whitelisted fuel only (config/fuels.json).</summary>
+/// <summary>
+/// The boiler's inventory: <c>fireboxSlots</c> fuel slots that accept whitelisted fuel only
+/// (config/fuels.json), then one water slot that takes a liquid container. The engine pours a
+/// container of water from that slot into the boiler and leaves the emptied container there.
+/// The water slot is last so saves from before it existed load unchanged.
+/// </summary>
 public class FireboxInventory : InventoryGeneric
 {
     public const string InvClassName = "flywheelfirebox";
 
-    public FireboxInventory(int slots, long entityId, ICoreAPI api)
-        : base(slots, InvClassName, entityId.ToString(), api, (id, inv) => new ItemSlotFirebox(inv))
+    /// <summary>Number of fuel slots; they come first.</summary>
+    public int FuelSlotCount { get; }
+
+    /// <summary>Index of the water slot (the last one).</summary>
+    public int WaterSlotId => FuelSlotCount;
+
+    public ItemSlot WaterSlot => this[WaterSlotId];
+
+    public FireboxInventory(int fuelSlots, long entityId, ICoreAPI api)
+        : base(fuelSlots + 1, InvClassName, entityId.ToString(), api,
+            (id, inv) => id == fuelSlots ? new ItemSlotBoilerWater(inv) : new ItemSlotFirebox(inv))
     {
+        FuelSlotCount = fuelSlots;
     }
 
     public FuelTable Fuels => Api?.ModLoader.GetModSystem<FlywheelModSystem>()?.Fuels;
@@ -23,13 +39,16 @@ public class FireboxInventory : InventoryGeneric
     public bool IsFuel(ItemStack stack) =>
         stack?.Collectible?.Code != null && Fuels?.IsFuel(stack.Collectible.Code.ToString()) == true;
 
+    public static bool IsLiquidContainer(ItemStack stack) => stack?.Collectible is ILiquidSource;
+
     /// <summary>Remove one fuel item, first slot first. Server only; returns the burn info or null.</summary>
     public FuelInfo TakeOneFuel()
     {
         var fuels = Fuels;
         if (fuels == null) return null;
-        foreach (ItemSlot slot in this)
+        for (int i = 0; i < FuelSlotCount; i++)
         {
+            ItemSlot slot = this[i];
             if (slot.Empty) continue;
             FuelInfo fuel = fuels.Get(slot.Itemstack.Collectible.Code.ToString());
             if (fuel == null) continue;
@@ -40,11 +59,12 @@ public class FireboxInventory : InventoryGeneric
         return null;
     }
 
-    /// <summary>Fuel never goes into the player's inventory by shift-click from here unless it fits;
-    /// shift-clicks from the player's inventory only target this firebox for fuel.</summary>
+    /// <summary>Shift-clicks from the player's inventory only target this inventory for fuel
+    /// and liquid containers; each slot's CanHold then picks the right one.</summary>
     public override float GetSuitability(ItemSlot sourceSlot, ItemSlot targetSlot, bool isMerge)
     {
-        if (!IsFuel(sourceSlot?.Itemstack)) return 0f;
+        ItemStack stack = sourceSlot?.Itemstack;
+        if (!IsFuel(stack) && !IsLiquidContainer(stack)) return 0f;
         return base.GetSuitability(sourceSlot, targetSlot, isMerge) + 1f;
     }
 }
@@ -59,4 +79,19 @@ public class ItemSlotFirebox : ItemSlot
 
     public override bool CanTakeFrom(ItemSlot sourceSlot, EnumMergePriority priority = EnumMergePriority.AutoMerge) =>
         (inventory as FireboxInventory)?.IsFuel(sourceSlot?.Itemstack) == true && base.CanTakeFrom(sourceSlot, priority);
+}
+
+/// <summary>Water filler: one liquid container (bucket, jug, ...) at a time, since stacked
+/// containers share a single content attribute.</summary>
+public class ItemSlotBoilerWater : ItemSlot
+{
+    public ItemSlotBoilerWater(InventoryBase inventory) : base(inventory) { }
+
+    public override int MaxSlotStackSize => 1;
+
+    public override bool CanHold(ItemSlot sourceSlot) =>
+        FireboxInventory.IsLiquidContainer(sourceSlot?.Itemstack) && base.CanHold(sourceSlot);
+
+    public override bool CanTakeFrom(ItemSlot sourceSlot, EnumMergePriority priority = EnumMergePriority.AutoMerge) =>
+        FireboxInventory.IsLiquidContainer(sourceSlot?.Itemstack) && base.CanTakeFrom(sourceSlot, priority);
 }

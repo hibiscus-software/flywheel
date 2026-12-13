@@ -23,7 +23,7 @@ Useful: `/flywheel info`, `/flywheel boiler water 40`, `/flywheel boiler temp 20
 | Check | SP | DS |
 |---|---|---|
 | Each size crafts from iron plates and ingots (small 3+2, medium 4+3, large 6+3) | ☐ | ☐ |
-| Right-click a block places the engine with its front (chimney end) facing you | ☐ | ☐ |
+| Right-click a block places the engine with its front (chimney end) pointing the way you look | ☐ | ☐ |
 | The three sizes are visibly different models | ☐ | ☐ |
 | Placing next to a wall or a tree is refused with a "not enough room" message; on open ground it works | ☐ | ☐ |
 | Sneak + left-click an empty engine gives the item back | ☐ | ☐ |
@@ -40,6 +40,9 @@ Useful: `/flywheel info`, `/flywheel boiler water 40`, `/flywheel boiler temp 20
 | Check | SP | DS |
 |---|---|---|
 | Right-click with a bucket of water fills the boiler; the bucket empties by what fit | ☐ | ☐ |
+| A bucket or jug of water in the GUI's water slot fills the boiler and stays in the slot, emptied | ☐ | ☐ |
+| Salt water in the water slot stays in the slot, untouched; fuel and other items don't go in | ☐ | ☐ |
+| Shift-click a water bucket from the hotbar with the GUI open: it lands in the water slot | ☐ | ☐ |
 | A bucket of salt water or another liquid is refused with a message | ☐ | ☐ |
 | A full boiler says it's full | ☐ | ☐ |
 | Charcoal or coal in the firebox lights by itself once there's water | ☐ | ☐ |
@@ -98,7 +101,8 @@ Useful: `/flywheel info`, `/flywheel boiler water 40`, `/flywheel boiler temp 20
 | An idling engine with a full fire reaches relief: both valves vent, water drops, the GUI says "safety valves blowing off", and the valves reseat once the fire is let down | ☐ | ☐ |
 | Also note whether relief happens **while driving** (expected with current numbers; see DESIGN.md open decision 5) | ☐ | ☐ |
 | Smoke stays on the chimney in all four cardinal headings and in a moving turn | ☐ | ☐ |
-| The driver sits on the seat on the footplate; the large engine has no passenger seat | ☐ | ☐ |
+| The driver sits on the front edge of the coal bunker, legs over the footplate, facing the chimney, on all three sizes; the large engine has no passenger seat | ☐ | ☐ |
+| Another player sees the driver sitting, not standing | — | ☐ |
 | Collision matches the visual body (F3 + wireframe entity boxes); players can't walk through the boiler | ☐ | ☐ |
 | The selection outline hugs the body at 0°, 45° and 90° headings; it doesn't select from well off the sides | ☐ | ☐ |
 | Right-click help lists "Fill boiler with water" with bucket/jug icons | ☐ | ☐ |

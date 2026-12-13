@@ -20,6 +20,8 @@
 	"gui-title": "{0} engine boiler",
 	"gui-burning": "Burning {0}: {1:0} s left",
 	"gui-fire-out": "Fire is out",
+	"gui-fuel-slots": "Firebox",
+	"gui-water-slot": "Water in",
 	"gui-water": "Water: {0:0.#} / {1:0} L",
 	"gui-temp": "Temperature: {0:0} °C",
 	"gui-pressure": "Pressure: {0:0}%",

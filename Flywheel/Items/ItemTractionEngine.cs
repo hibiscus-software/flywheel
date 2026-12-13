@@ -61,8 +61,8 @@ public class ItemTractionEngine : Item
         BlockPos pos = blockSel.Position;
         Vec3i n = blockSel.DidOffset ? new Vec3i(0, 0, 0) : blockSel.Face.Normali;
         var at = new Vec3d(pos.X + n.X + 0.5, pos.Y + n.Y, pos.Z + n.Z + 0.5);
-        // Front faces the player: model front = view direction of the yaw, so turn it around.
-        float yaw = GameMath.Mod(byEntity.Pos.Yaw + GameMath.PI, GameMath.TWOPI);
+        // Front (chimney) points the way the player looks, so they can climb on and drive off.
+        float yaw = GameMath.Mod(byEntity.Pos.Yaw, GameMath.TWOPI);
 
         EngineConfig cfg = (type.Attributes?["flywheel"]?.AsObject<EngineConfig>(null) ?? new EngineConfig()).Sanitize();
         if (!FootprintClear(byEntity.World, at, yaw, cfg))

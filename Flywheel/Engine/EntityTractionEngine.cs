@@ -98,7 +98,7 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
         {
             Boiler = new Boiler(Config, ambientC);
             LoadBoilerFromAttributes();
-            Inv.SlotModified += _ => PublishInventory();
+            Inv.SlotModified += OnSlotModified;
         }
         else
         {
@@ -491,43 +491,65 @@ public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListene
         base.OnInteract(byEntity, itemslot, hitPosition, mode); // seats: plain right-click mounts
     }
 
+    private enum PourResult { NoLiquid, WrongLiquid, Stacked, Full, Poured }
+
     /// <summary>Pour water from a held liquid container. Returns false when it held no liquid,
     /// so an empty bucket falls through to mounting.</summary>
     private bool TryFillWater(EntityPlayer player, ItemSlot slot)
     {
         var src = (ILiquidSource)slot.Itemstack.Collectible;
-        ItemStack content = src.GetContent(slot.Itemstack);
-        if (content == null) return false;
+        if (src.GetContent(slot.Itemstack) == null) return false;
         if (sapi == null) return true;
 
-        if (content.Collectible.Code.ToString() != "game:waterportion")
+        switch (PourWater(slot))
         {
-            Tell(player, "flywheel:msg-water-only");
-            return true;
+            case PourResult.WrongLiquid: Tell(player, "flywheel:msg-water-only"); break;
+            case PourResult.Stacked: Tell(player, "flywheel:msg-one-container"); break;
+            case PourResult.Full: Tell(player, "flywheel:msg-boiler-full"); break;
         }
-        if (slot.Itemstack.StackSize > 1)
-        {
-            Tell(player, "flywheel:msg-one-container");
-            return true;
-        }
+        return true;
+    }
+
+    /// <summary>
+    /// Server: pour as much fresh water as fits from the liquid container in <paramref name="slot"/>
+    /// into the boiler. Used by right-click with a held container and by the GUI's water slot.
+    /// </summary>
+    private PourResult PourWater(ItemSlot slot)
+    {
+        if (slot?.Itemstack?.Collectible is not ILiquidSource src) return PourResult.NoLiquid;
+        ItemStack content = src.GetContent(slot.Itemstack);
+        if (content == null) return PourResult.NoLiquid;
+        if (content.Collectible.Code.ToString() != "game:waterportion") return PourResult.WrongLiquid;
+        if (slot.Itemstack.StackSize > 1) return PourResult.Stacked;
 
         float itemsPerLitre = src.GetContentProps(slot.Itemstack)?.ItemsPerLitre ?? 100f;
         float space = Config.WaterCapacityL - Boiler.WaterL;
-        if (space < 1f / itemsPerLitre)
-        {
-            Tell(player, "flywheel:msg-boiler-full");
-            return true;
-        }
+        if (space < 1f / itemsPerLitre) return PourResult.Full;
 
         int wantItems = (int)Math.Min(content.StackSize, Math.Floor(space * itemsPerLitre));
         ItemStack taken = src.TryTakeContent(slot.Itemstack, wantItems);
-        if (taken == null || taken.StackSize <= 0) return true;
+        if (taken == null || taken.StackSize <= 0) return PourResult.Full;
         slot.MarkDirty();
 
         Boiler.AddWater(taken.StackSize / itemsPerLitre, ambientC);
         PublishBoiler();
         World.PlaySoundAt(new AssetLocation("game:sounds/effect/water-fill"), this, null, true, 16f);
-        return true;
+        return PourResult.Poured;
+    }
+
+    private bool pouringFromSlot;
+
+    /// <summary>Server: mirror the inventory to clients, and empty a container of water put in
+    /// the water slot into the boiler. The emptied container stays in the slot to take back.</summary>
+    private void OnSlotModified(int slotId)
+    {
+        if (slotId == Inv.WaterSlotId && !pouringFromSlot)
+        {
+            pouringFromSlot = true;
+            try { PourWater(Inv.WaterSlot); }
+            finally { pouringFromSlot = false; }
+        }
+        PublishInventory();
     }
 
     /// <summary>Both sides: open the firebox inventory for the player, and the dialog on the client.</summary>

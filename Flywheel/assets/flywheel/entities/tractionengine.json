@@ -88,9 +88,17 @@
 			"gravityFactor": 1.0
 		},
 		"creaturecarrier": {
-			"seats": [
-				{ "seatId": "driver", "apName": "seat", "controllable": true, "bodyYawLimit": null, "eyeHeight": 1.6 }
-			]
+			"seatsByType": {
+				"*-small": [
+					{ "seatId": "driver", "apName": "seat", "controllable": true, "bodyYawLimit": null, "animation": "sitflooredge", "riderOffset": { "x": -0.19, "y": -0.22, "z": 0 }, "eyeHeight": 1.0 }
+				],
+				"*-medium": [
+					{ "seatId": "driver", "apName": "seat", "controllable": true, "bodyYawLimit": null, "animation": "sitflooredge", "riderOffset": { "x": -0.22, "y": -0.17, "z": 0 }, "eyeHeight": 1.0 }
+				],
+				"*-large": [
+					{ "seatId": "driver", "apName": "seat", "controllable": true, "bodyYawLimit": null, "animation": "sitflooredge", "riderOffset": { "x": -0.25, "y": -0.10, "z": 0 }, "eyeHeight": 1.0 }
+				]
+			}
 		},
 		"flywheelsteam": {
 			"sizeByType": {

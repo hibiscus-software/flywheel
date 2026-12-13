@@ -13,7 +13,9 @@ using Vintagestory.API.Config;
 namespace Flywheel.Gui;
 
 /// <summary>
-/// Firebox slots plus water, temperature and pressure gauges and the fuel burning now.
+/// Firebox slots, a water slot (drop in a bucket or jug of water: it's poured into the boiler and
+/// the empty container stays in the slot), the water, temperature and pressure gauges, and the
+/// fuel burning now.
 /// Slot clicks go to the server as entity packets; the gauges read the engine's synced
 /// WatchedAttributes four times a second.
 /// </summary>
@@ -34,11 +36,14 @@ public class GuiDialogBoiler : GuiDialog
 
     private void Compose()
     {
-        int slots = engine.Inv.Count;
-        double pad = GuiElementItemSlotGridBase.unscaledSlotPadding;
+        int fuelSlots = engine.Inv.FuelSlotCount;
         const double width = 280;
+        double slotSize = GuiElementPassiveItemSlot.unscaledSlotSize + GuiElementItemSlotGridBase.unscaledSlotPadding;
 
-        ElementBounds slotBounds = ElementStdBounds.SlotGrid(EnumDialogArea.None, 0, 40, slots, 1);
+        ElementBounds fuelLabel = ElementBounds.Fixed(0, 30, 150, 20);
+        ElementBounds slotBounds = ElementStdBounds.SlotGrid(EnumDialogArea.None, 0, 50, fuelSlots, 1);
+        ElementBounds waterSlotLabel = ElementBounds.Fixed(width - 100, 30, 100, 20);
+        ElementBounds waterSlotBounds = ElementStdBounds.SlotGrid(EnumDialogArea.None, width - slotSize, 50, 1, 1);
         ElementBounds fuelText = ElementBounds.Fixed(0, 100, width, 20);
         ElementBounds waterLabel = ElementBounds.Fixed(0, 130, width, 20);
         ElementBounds waterBar = ElementBounds.Fixed(0, 152, width, 10);
@@ -49,7 +54,7 @@ public class GuiDialogBoiler : GuiDialog
 
         ElementBounds bg = ElementBounds.Fill.WithFixedPadding(GuiStyle.ElementToDialogPadding);
         bg.BothSizing = ElementSizing.FitToChildren;
-        bg.WithChildren(slotBounds, fuelText, waterLabel, waterBar, tempLabel, tempBar, pressLabel, pressBar);
+        bg.WithChildren(fuelLabel, slotBounds, waterSlotLabel, waterSlotBounds, fuelText, waterLabel, waterBar, tempLabel, tempBar, pressLabel, pressBar);
 
         ElementBounds dialogBounds = ElementStdBounds.AutosizedMainDialog
             .WithAlignment(EnumDialogArea.RightMiddle)
@@ -60,7 +65,10 @@ public class GuiDialogBoiler : GuiDialog
             .AddShadedDialogBG(bg)
             .AddDialogTitleBar(Lang.Get("flywheel:gui-title", Lang.Get("flywheel:size-" + engine.Size)), () => TryClose())
             .BeginChildElements(bg)
-                .AddItemSlotGrid(engine.Inv, SendInvPacket, slots, slotBounds, "fuelslots")
+                .AddStaticText(Lang.Get("flywheel:gui-fuel-slots"), font, fuelLabel)
+                .AddItemSlotGrid(engine.Inv, SendInvPacket, fuelSlots, Range(0, fuelSlots), slotBounds, "fuelslots")
+                .AddStaticText(Lang.Get("flywheel:gui-water-slot"), font.Clone().WithOrientation(EnumTextOrientation.Right), waterSlotLabel)
+                .AddItemSlotGrid(engine.Inv, SendInvPacket, 1, new[] { engine.Inv.WaterSlotId }, waterSlotBounds, "waterslot")
                 .AddDynamicText("", font, fuelText, "fuel")
                 .AddDynamicText("", font, waterLabel, "water")
                 .AddStatbar(waterBar, new double[] { 0.25, 0.5, 0.9, 1 }, "waterbar")
@@ -75,6 +83,13 @@ public class GuiDialogBoiler : GuiDialog
         SingleComposer.GetStatbar("tempbar").HideWhenFull = false;
         SingleComposer.GetStatbar("pressbar").HideWhenFull = false;
         UpdateGauges(0f);
+    }
+
+    private static int[] Range(int start, int count)
+    {
+        var ids = new int[count];
+        for (int i = 0; i < count; i++) ids[i] = start + i;
+        return ids;
     }
 
     private void SendInvPacket(object packet)
@@ -118,6 +133,7 @@ public class GuiDialogBoiler : GuiDialog
         capi.Event.UnregisterGameTickListener(tickListener);
         capi.World.Player.InventoryManager.CloseInventoryAndSync(engine.Inv);
         SingleComposer.GetSlotGrid("fuelslots")?.OnGuiClosed(capi);
+        SingleComposer.GetSlotGrid("waterslot")?.OnGuiClosed(capi);
     }
 
     public override void OnFinalizeFrame(float dt)

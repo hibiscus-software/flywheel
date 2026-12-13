@@ -132,6 +132,10 @@ The large engine is driver-only until the art adds a passenger attachment point.
 - Water: interacting while holding any `ILiquidSource` that contains `game:waterportion` fills up
   to capacity. Other liquids (salt water included) are refused with a message. Stacked
   containers are refused, because they share one content attribute.
+- Water slot: the boiler GUI has one slot after the fuel slots that takes a single liquid
+  container. When a container of water lands there the server pours what fits and leaves the
+  emptied container in the slot. It's the last slot of the `fw-firebox` inventory, so saves from
+  before it existed load with it empty.
 
 ## Driving rules
 
@@ -182,7 +186,7 @@ the engine, and so at the steering end.
 | `Steer` (`parts.steer`) | element; pivot on the turntable, parents both front wheels | turned about +Y by code (`fw-steer` pose clip, positive = left, ±`steerVisualDeg`) |
 | `travel` (`parts.travelClip`) | clip: `RearNear`, `RearFar`, `FrontNear`, `FrontFar` | road wheels |
 | `steam` (`parts.steamClip`) | clip: crankshaft (flywheel is its child), rods, crossheads, governor, countershaft | crank |
-| `seat` | attachment point | driver seat (`creaturecarrier`) |
+| `seat` | attachment point | driver seat (`creaturecarrier`), moved by `riderOffset` (see Seat) |
 | `exhaust`, `drainnear`/`drainfar`, `valvenear`/`valvefar` | attachment points | mirrored in `SteamData.cs`; the effects use those copies |
 | `drawpin` | attachment point | reserved for implements |
 | `fill`, `firedoor`, `steer`, `driveaxle` | attachment points | not used yet |
@@ -207,6 +211,15 @@ The animator advances frames at `30 × dt × AnimationSpeed`; negative plays bac
 - Both clips are held at full weight (no ease-in) for the same linkage reason.
 - Exhaust beats (particles) and chuffs (sound) both come from the `steam` clip's frame: one
   per 16 frames, four per 64-frame cycle.
+
+### Seat
+
+The art has no seat element, and the `seat` point floats 0.86 blocks above the footplate, so a
+rider placed there stood on top of the coal bunker. The seat's `riderOffset` (blocks, +X
+forward) moves the rider onto the front edge of the bunker: small (−0.19, −0.22), medium
+(−0.22, −0.17), large (−0.25, −0.10). The rider sits in the player's `sitflooredge` pose, legs
+over the footplate, facing the chimney. `TractionEngineSeat` starts that animation and reports it
+as the seat's suggested animation, because vanilla only does that for animal rideables.
 
 ### Collision, selection, push-out, placement
 
@@ -237,9 +250,9 @@ one-shots on the `steam` clip's exhaust beats, so they follow speed and match th
 |---|---|
 | Mount | right-click |
 | Open boiler | sneak + right-click, or `B` while riding (hotkey `flywheel.boiler`) |
-| Add water | right-click holding a container of water (the help shows the containers) |
+| Add water | right-click holding a container of water, or put it in the boiler GUI's water slot |
 | Pick up | sneak + left-click an engine nobody is riding |
-| Place | right-click a block with the item; the engine faces you; needs a clear footprint |
+| Place | right-click a block with the item; the chimney points the way you look; needs a clear footprint |
 
 ## Dev tooling
 
