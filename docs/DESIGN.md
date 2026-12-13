@@ -46,7 +46,7 @@ Starting values (gameplay numbers are placeholders, expect retuning after playte
 
 | Key | Small | Medium | Large |
 |---|---|---|---|
-| `waterCapacityL` | 40 | 80 | 150 |
+| `waterCapacityL` | 50 | 100 | 200 |
 | `fireboxSlots` | 1 | 2 | 3 |
 | `fireboxEfficiency` | 1.0 | 1.1 | 1.2 |
 | `heatRate` °C/s | 6 | 4 | 2.5 |
@@ -277,9 +277,8 @@ integration:
   emitter's `yawOffsetDegrees` 270 equals the kit's −90.
 - **Adopted from 2.1:** a speed-0 clip counts as stopped (`SteamVehicle`); the crank is held,
   not stopped; wheels roll by distance.
-- **Not adopted:** the fragments list water capacities of 50/100/200 L and the README a
-  different size table. Flywheel keeps its own boiler numbers (40/80/150 L), per the original
-  handoff.
+- **Water:** the fragments' capacities of 50/100/200 L are used. The kit README's different
+  size table is not; the dimensions come from the measured model.
 
 ### Z-fighting
 
@@ -300,6 +299,16 @@ when a parent's `from` moves its children are shifted back so they stay put.
   along the length.
 - **Selection:** the JSON size is square (`length`), and the code resets the box on every yaw
   change to the bounding box of the `length × width` footprint at that heading.
+- **Solid collision (WalkableEntities):** vanilla Vintage Story has no solid player-vs-entity
+  collision, so without help players walk through the model. Flywheel ships optional profiles for
+  the WalkableEntities mod in `assets/walkableentities/config/platforms/`. That mod reads them
+  only when installed, and then players collide with the engine and can stand on it.
+  `tools/walk_profiles.py` builds them from the shapes. Every element is put through the yaw pivot
+  and the renderer's frame (local +X is forward, `RotY(yaw + 90°)`, as in WalkableEntities'
+  `BoatAdapter`), then rasterised into 0.25-block columns. Each column rises from the ground to
+  its tallest element, rounded up to 1/8, and equal neighbours are merged into boxes. Profiles
+  match by entity code plus `requiredClass`. Re-run after art changes; `--check` exits 1 if a
+  profile is stale.
 - **Push-out:** vanilla `ellipsoidalrepulseagents` (as the sailed boat uses), an ellipse of half
   the footprint that turns with yaw, with `movable: false` so players can't shove the engine.
 - **Placement:** refused, with a message, unless thin probe columns every ≤ 0.25 blocks across
@@ -363,7 +372,6 @@ animates from their own simulation.
 5. **Relief versus driving.** With the current numbers every lit engine reaches relief and
    loses `reliefWaterUse`, even while driving (see Boiler rules). Options: let steam draw cool
    the boiler, lower `maxTempC` toward `reliefTempC`, or accept it as "don't over-fire".
-6. **Water capacities.** The art kit suggests 50 / 100 / 200 L; Flywheel keeps 40 / 80 / 150.
-7. **Art follow-ups.** A passenger attachment point for the large engine, item icons, and
+6. **Art follow-ups.** A passenger attachment point for the large engine, item icons, and
    whether `fill` and `firedoor` should become targeted interactions (they'd need per-point
    selection boxes).

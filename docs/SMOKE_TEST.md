@@ -124,6 +124,8 @@ Useful: `/flywheel info`, `/flywheel boiler water 40`, `/flywheel boiler temp 20
 | Stopping: the crank, rods and governor stay where they stopped (no snap back to a rest pose), and the drains still burst on stop and on the next start | ☐ | ☐ |
 | Pushing against a wall with W held: the road wheels don't spin; wheels never slip visibly against the ground while driving or reversing | ☐ | ☐ |
 | Collision matches the visual body (F3 + wireframe entity boxes); players can't walk through the boiler | ☐ | ☐ |
+| With WalkableEntities installed: you can't walk through any part of the engine, you can stand on the boiler, and you ride along on it while it drives | ☐ | ☐ |
+| Item, entity and handbook names read Small / Medium / Large Traction Engine | ☐ | ☐ |
 | The selection outline hugs the body at 0°, 45° and 90° headings; it doesn't select from well off the sides | ☐ | ☐ |
 | Right-click help lists "Fill boiler with water" with bucket/jug icons | ☐ | ☐ |
 | Beyond 72 blocks no particles spawn. Breaking or picking up the engine stops all particles | ☐ | ☐ |

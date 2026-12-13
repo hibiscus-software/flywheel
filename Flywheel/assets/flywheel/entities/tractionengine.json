@@ -14,7 +14,7 @@
 		},
 		"flywheelByType": {
 			"*-small": {
-				"waterCapacityL": 40, "fireboxSlots": 1, "fireboxEfficiency": 1.0,
+				"waterCapacityL": 50, "fireboxSlots": 1, "fireboxEfficiency": 1.0,
 				"heatRate": 6, "coolRate": 2, "workingTempC": 180, "maxTempC": 250,
 				"reliefTempC": 195, "reliefWaterUse": 0.02,
 				"topSpeed": 3.0, "accel": 0.6, "coastDecel": 0.4, "turnRate": 45,
@@ -25,7 +25,7 @@
 				"parts": { "steer": "Steer", "steamClip": "steam", "travelClip": "travel" }
 			},
 			"*-medium": {
-				"waterCapacityL": 80, "fireboxSlots": 2, "fireboxEfficiency": 1.1,
+				"waterCapacityL": 100, "fireboxSlots": 2, "fireboxEfficiency": 1.1,
 				"heatRate": 4, "coolRate": 1.5, "workingTempC": 190, "maxTempC": 260,
 				"reliefTempC": 205, "reliefWaterUse": 0.03,
 				"topSpeed": 2.5, "accel": 0.45, "coastDecel": 0.3, "turnRate": 35,
@@ -36,7 +36,7 @@
 				"parts": { "steer": "Steer", "steamClip": "steam", "travelClip": "travel" }
 			},
 			"*-large": {
-				"waterCapacityL": 150, "fireboxSlots": 3, "fireboxEfficiency": 1.2,
+				"waterCapacityL": 200, "fireboxSlots": 3, "fireboxEfficiency": 1.2,
 				"heatRate": 2.5, "coolRate": 1, "workingTempC": 200, "maxTempC": 270,
 				"reliefTempC": 215, "reliefWaterUse": 0.05,
 				"topSpeed": 2.0, "accel": 0.3, "coastDecel": 0.2, "turnRate": 25,

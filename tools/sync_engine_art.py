@@ -18,6 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dezfight  # noqa: E402
+import walk_profiles  # noqa: E402
 
 SIZES = ("small", "medium", "large")
 SRC_DOMAIN, DST_DOMAIN = "tractionengines", "flywheel"
@@ -61,6 +62,8 @@ def main() -> int:
             mdst = dst.parents[2] / "docs" / "art" / f"{size}.mounts.json"
             mdst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(m, mdst)
+    # Optional WalkableEntities collision profiles follow the shapes.
+    walk_profiles.main()
     return 0
 
 if __name__ == "__main__":
