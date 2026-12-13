@@ -9,7 +9,6 @@
 	"attributes": {
 		"shouldSwivelFromMotion": false,
 		"flywheelSounds": {
-			"chuff": "game:sounds/effect/extinguish1",
 			"fire": "game:sounds/environment/fireplace"
 		},
 		"flywheelByType": {
@@ -17,7 +16,7 @@
 				"waterCapacityL": 50, "fireboxSlots": 1, "fireboxEfficiency": 1.0,
 				"heatRate": 6, "coolRate": 2, "workingTempC": 180, "maxTempC": 250,
 				"reliefTempC": 195, "reliefWaterUse": 0.02,
-				"topSpeed": 3.0, "accel": 0.6, "coastDecel": 0.4, "turnRate": 45,
+				"soundPitch": 1.15, "topSpeed": 3.0, "accel": 0.6, "coastDecel": 0.4, "turnRate": 45,
 				"reverseSpeedMult": 0.5, "minDrivePressure": 0.25, "stepHeight": 1.0,
 				"idleUse": 0.01, "driveUse": 0.05, "towStrength": 1,
 				"modelYawOffsetDeg": 180, "length": 3.21, "width": 1.57, "bodyHeight": 1.3,
@@ -29,7 +28,7 @@
 				"waterCapacityL": 100, "fireboxSlots": 2, "fireboxEfficiency": 1.1,
 				"heatRate": 4, "coolRate": 1.5, "workingTempC": 190, "maxTempC": 260,
 				"reliefTempC": 205, "reliefWaterUse": 0.03,
-				"topSpeed": 2.5, "accel": 0.45, "coastDecel": 0.3, "turnRate": 35,
+				"soundPitch": 1.0, "topSpeed": 2.5, "accel": 0.45, "coastDecel": 0.3, "turnRate": 35,
 				"reverseSpeedMult": 0.5, "minDrivePressure": 0.25, "stepHeight": 1.0,
 				"idleUse": 0.015, "driveUse": 0.08, "towStrength": 2,
 				"modelYawOffsetDeg": 180, "length": 4.69, "width": 2.31, "bodyHeight": 1.8,
@@ -41,7 +40,7 @@
 				"waterCapacityL": 200, "fireboxSlots": 3, "fireboxEfficiency": 1.2,
 				"heatRate": 2.5, "coolRate": 1, "workingTempC": 200, "maxTempC": 270,
 				"reliefTempC": 215, "reliefWaterUse": 0.05,
-				"topSpeed": 2.0, "accel": 0.3, "coastDecel": 0.2, "turnRate": 25,
+				"soundPitch": 0.85, "topSpeed": 2.0, "accel": 0.3, "coastDecel": 0.2, "turnRate": 25,
 				"reverseSpeedMult": 0.5, "minDrivePressure": 0.25, "stepHeight": 1.0,
 				"idleUse": 0.02, "driveUse": 0.12, "towStrength": 3,
 				"modelYawOffsetDeg": 180, "length": 6.24, "width": 3.19, "bodyHeight": 2.3,

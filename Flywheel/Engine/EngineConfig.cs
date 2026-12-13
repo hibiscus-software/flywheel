@@ -71,6 +71,9 @@ public class EngineConfig
     public float TravelAnimPerBlock = 0.5f;
     /// <summary>"steam" clip speed relative to the "travel" clip speed.</summary>
     public float CrankPerTravel = 2.15f;
+    /// <summary>Pitch of every engine sound: a smaller engine sounds lighter and quicker, a
+    /// bigger one deeper (shorter or longer chimney and cylinders).</summary>
+    public float SoundPitch = 1f;
     /// <summary>Front steering visual lock angle in degrees.</summary>
     public float SteerVisualDeg = 25f;
     /// <summary>Element, attachment point and clip names in the shape.</summary>
@@ -96,6 +99,7 @@ public class EngineConfig
         if (ReliefTempC <= WorkingTempC) ReliefTempC = WorkingTempC + 15f;
         if (ReliefWaterUse < 0f) ReliefWaterUse = 0f;
         IdleRevs = Math.Clamp(IdleRevs, 0f, 1f);
+        SoundPitch = Math.Clamp(SoundPitch, 0.5f, 2f);
         if (Length < 0.5f) Length = 0.5f;
         if (Width < 0.5f) Width = 0.5f;
         if (BodyHeight < 0.5f) BodyHeight = 0.5f;

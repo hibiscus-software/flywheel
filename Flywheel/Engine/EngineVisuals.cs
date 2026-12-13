@@ -14,8 +14,8 @@ namespace Flywheel.Engine;
 
 /// <summary>
 /// Client-only presentation for a traction engine: steering pose, the art's "travel" (road
-/// wheels) and "steam" (crank, rods, crosshead, governor) clips, the exhaust chuff sound and the
-/// fire loop. Smoke and steam particles belong to <see cref="SteamVehicle"/>.
+/// wheels) and "steam" (crank, rods, crosshead, governor) clips, and the timing of the sounds
+/// (<see cref="EngineAudio"/>) to the crank. Smoke and steam particles belong to <see cref="SteamVehicle"/>.
 ///
 /// Everything here is derived from what every client already has: the interpolated position
 /// (ground speed), the published steering, and the gear and revs while out of gear.
@@ -32,7 +32,7 @@ public sealed class EngineVisuals : IDisposable
 
     private readonly EntityTractionEngine engine;
     private readonly ICoreClientAPI capi;
-    private readonly AssetLocation chuffSound, fireSound;
+    private readonly EngineAudio audio;
 
     // Per-engine copies: the type's AnimationMetaData is shared by every engine of that size,
     // and we retune AnimationSpeed live.
@@ -42,16 +42,19 @@ public sealed class EngineVisuals : IDisposable
     private double prevX, prevZ;
     private bool havePrev;
     private float stoppedFor;
-    private int lastBeat = -1;
-    private ILoadedSound fireLoop;
+    private int lastHalfBeat = -1;
+    /// <summary>Null until the first frame, so an engine that loads in already running doesn't
+    /// blow its drain cocks.</summary>
+    private bool? crankRunning;
+    private float revs;
 
     public EngineVisuals(EntityTractionEngine engine, ICoreClientAPI capi)
     {
         this.engine = engine;
         this.capi = capi;
         var sounds = engine.Properties.Attributes?["flywheelSounds"];
-        chuffSound = new AssetLocation(sounds?["chuff"].AsString(null) ?? "game:sounds/effect/extinguish1");
-        fireSound = new AssetLocation(sounds?["fire"].AsString(null) ?? "game:sounds/environment/fireplace");
+        audio = new EngineAudio(engine, capi,
+            new AssetLocation(sounds?["fire"].AsString(null) ?? "game:sounds/environment/fireplace"));
     }
 
     /// <summary>Signed ground speed along the engine's heading, blocks/s, as this client sees it.</summary>
@@ -145,11 +148,18 @@ public sealed class EngineVisuals : IDisposable
                 ? observedSpeed * engine.Config.TravelAnimPerBlock * engine.Config.CrankPerTravel
                 : neutralRevs * FullCrankSpeed;
             EnsureStarted(ref steamMeta, parts.SteamClip, crankSpeed);
+            revs = FullCrankSpeed > 0f ? Math.Abs(crankSpeed) / FullCrankSpeed : 0f;
+            if (crankRunning == false) audio.Drain(true);
+            crankRunning = true;
         }
         else if (stoppedFor >= StopDelay && steamMeta != null)
         {
             steamMeta.AnimationSpeed = 0f;
+            revs = 0f;
+            if (crankRunning == true) audio.Drain(false);
+            crankRunning = false;
         }
+        else crankRunning ??= false;
         FullWeight(State(steamMeta));
 
         // Steering pose.
@@ -163,68 +173,31 @@ public sealed class EngineVisuals : IDisposable
             FullWeight(steer);
         }
 
-        UpdateChuff();
+        UpdateBeats();
+        audio.Update(dt, observedSpeed / engine.Config.TopSpeed, revs);
     }
 
-    /// <summary>One exhaust chuff per beat of the steam clip (four per cycle), so the sound
-    /// stays on the same frames as SteamVehicle's exhaust puffs.</summary>
-    private void UpdateChuff()
+    /// <summary>A chuff on every beat of the steam clip (four per cycle), on the same frames as
+    /// SteamVehicle's exhaust puffs, and the motion's knock halfway between beats.</summary>
+    private void UpdateBeats()
     {
         RunningAnimation steam = State(steamMeta);
         if (steam == null || !steam.Active || steamMeta.AnimationSpeed == 0f)
         {
-            lastBeat = -1;
+            lastHalfBeat = -1;
             return;
         }
-        int beat = (int)(steam.CurrentFrame / SteamData.BeatFrames);
-        if (lastBeat >= 0 && beat != lastBeat)
+        int half = (int)(steam.CurrentFrame / (SteamData.BeatFrames / 2f));
+        if (lastHalfBeat >= 0 && half != lastHalfBeat)
         {
-            float work = Math.Min(1f, Math.Max(Math.Abs(observedSpeed) / engine.Config.TopSpeed, engine.VisualNeutralRevs));
-            capi.World.PlaySoundAt(chuffSound, engine.Pos.X, engine.Pos.Y + 1, engine.Pos.Z, null,
-                0.85f + 0.3f * work, 24f, 0.25f + 0.35f * work);
+            // Even half-beats start a beat (the exhaust opens); odd ones are mid-stroke.
+            if (half % 2 == 0) audio.Chuff(revs);
+            else audio.Knock(revs);
         }
-        lastBeat = beat;
+        lastHalfBeat = half;
     }
 
-    public void OnGameTick(float dt)
-    {
-        UpdateFireLoop(engine.IsBurning);
-    }
+    public void OnGameTick(float dt) { }
 
-    /// <summary>The one looping sound per engine: the fire, while it's lit.</summary>
-    private void UpdateFireLoop(bool burning)
-    {
-        if (burning && fireLoop == null)
-        {
-            fireLoop = capi.World.LoadSound(new SoundParams
-            {
-                Location = fireSound,
-                ShouldLoop = true,
-                DisposeOnFinish = false,
-                Position = engine.Pos.XYZ.ToVec3f(),
-                Range = 16f,
-                Volume = 0f,
-                SoundType = EnumSoundType.Sound,
-            });
-            fireLoop?.Start();
-            fireLoop?.FadeTo(0.4, 1f, null);
-        }
-        else if (!burning && fireLoop != null)
-        {
-            var loop = fireLoop;
-            fireLoop = null;
-            loop.FadeOut(1f, s => { s.Stop(); s.Dispose(); });
-        }
-        fireLoop?.SetPosition(engine.Pos.XYZ.ToVec3f());
-    }
-
-    public void Dispose()
-    {
-        if (fireLoop != null)
-        {
-            fireLoop.Stop();
-            fireLoop.Dispose();
-            fireLoop = null;
-        }
-    }
+    public void Dispose() => audio.Dispose();
 }

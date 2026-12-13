@@ -23,7 +23,8 @@ that way unless the license changes.
 | `Flywheel/Engine/DriveController.cs` | Pure speed and steering model (unit-tested) |
 | `Flywheel/Engine/EntityTractionEngine.cs` | The entity: seats, interaction, server boiler tick, driving, persistence, footprint |
 | `Flywheel/Engine/EngineShape.cs` | Prepares the loaded shape: yaw pivot and steering clip |
-| `Flywheel/Engine/EngineVisuals.cs` | Client only: drives the `travel`, `steam` and steering clips; chuff and fire sounds |
+| `Flywheel/Engine/EngineVisuals.cs` | Client only: drives the `travel`, `steam` and steering clips, and times the sounds to the crank |
+| `Flywheel/Engine/EngineAudio.cs` | Client only: the engine's one-shot and looping sounds |
 | `Flywheel/Effects/` | Client only: smoke and steam particles from the art kit (`flywheelsteam` behavior) |
 | `Flywheel/Engine/FireboxInventory.cs` | Firebox inventory and slot that only accept whitelisted fuel |
 | `Flywheel/Engine/TractionEngineSeat.cs` | Seat; positions come from shape attachment points |
@@ -224,7 +225,7 @@ The animator advances frames at `30 × dt × AnimationSpeed`; negative plays bac
   fire on every start and stop.
 - Both clips are held at full weight (no ease-in) for the same linkage reason.
 - Exhaust beats (particles) and chuffs (sound) both come from the `steam` clip's frame: one
-  per 16 frames, four per 64-frame cycle.
+  per 16 frames, four per 64-frame cycle. The motion's knock sounds halfway between beats.
 
 ### Seat
 
@@ -337,10 +338,25 @@ when a parent's `from` moves its children are shifted back so they stay put.
 
 ## Sounds
 
-Placeholders use vanilla sounds and are set in the entity JSON under
-`attributes.flywheelSounds` (`chuff`, `fire`), so real sounds drop in without code changes.
-Each engine has at most one looping sound (the fire, while lit). Chuffs are self-disposing
-one-shots on the `steam` clip's exhaust beats, so they follow speed and match the puffs.
+The engine sounds are our own, synthesized from seeded noise and sines by
+`tools/make_sounds.py` into `assets/flywheel/sounds/engine/` (Ogg Vorbis, mono, so the game
+places them in 3D). Re-run it after changing a recipe; the script's docstring describes how each
+sound is built. `EngineAudio` plays them, client-side, from what every client already sees:
+
+| Sound | Kind | Driven by |
+|---|---|---|
+| `chuff1..4` | one-shot at the chimney, every exhaust beat | volume: steam load (hard work barks, coasting sighs) × pressure; pitch rises slightly with revs |
+| `clank1..3` | one-shot, halfway between beats | volume with revs |
+| `motion` | loop | crank revs, in or out of gear: volume and pitch |
+| `roll` | loop | ground speed: volume and pitch |
+| `simmer` | loop | boiler pressure above 0.3 |
+| `safety` | loop at the chimney | safety valves lifted (pressure ≥ 1.0, off at 0.91) |
+| `drain` | one-shot | the crank starting (longer) or stopping (shorter), with pressure |
+| fire | loop | lit; vanilla `fireplace`, set by `attributes.flywheelSounds.fire` |
+
+Variants never repeat back to back, loops start at a random point so two engines don't phase,
+and a loop is only loaded while it's audible. `soundPitch` (1.15 / 1.0 / 0.85) makes a small
+engine sound lighter and a large one deeper.
 
 ## Out of gear (idling)
 
@@ -549,6 +565,7 @@ recipes use iron plates and planks; icons are the entity shape with a gui transf
 - `/flywheel spawn <size>`: spawns an engine 4 blocks ahead (`controlserver` privilege).
 - `ModConfig/flywheel.json`: `DebugLogging: true` logs the boiler and drive state every server
   tick, prefixed `[Flywheel]`.
+- `tools/make_sounds.py`: rebuilds the engine sounds (needs numpy and soundfile).
 - `/flywheel selftest` (`controlserver`), or `DebugSelfTest: true` in `ModConfig/flywheel.json`
   (runs at the world spawn 3 s after the server starts): builds a grass-soil pad high in the sky,
   spawns a medium engine and plow, hitches them through `HitchRules`, lowers the plow, drives

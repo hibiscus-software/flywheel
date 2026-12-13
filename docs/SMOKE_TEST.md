@@ -80,7 +80,11 @@ Useful: `/flywheel info`, `/flywheel boiler water 40`, `/flywheel boiler temp 20
 | Climbs a one-block step; doesn't climb a two-block wall | ☐ | ☐ |
 | Running out of water while driving: the engine coasts to a stop | ☐ | ☐ |
 | Small, medium and large feel clearly different (speed, acceleration, turning) | ☐ | ☐ |
-| Chuffs follow the exhaust beats and speed up with speed | ☐ | ☐ |
+| Chuffs come from the chimney on the exhaust beats and speed up with speed; a knock ticks between them | ☐ | ☐ |
+| Chuffs bark when pulling hard (uphill, plowing) and soften when coasting | ☐ | ☐ |
+| Running gear and wheel rumble rise and fall with revs and speed; drain cocks hiss on start and stop | ☐ | ☐ |
+| A boiler in steam simmers; the safety valves roar while blowing off and stop when they reseat | ☐ | ☐ |
+| Small engine sounds lighter, large deeper | ☐ | ☐ |
 | Fire loop sound plays only while burning, and stops when the engine unloads | ☐ | ☐ |
 | B sees A drive smoothly: no rubber-banding, wheels, crank and steering animate | — | ☐ |
 | Dismount and remount: no snap-back, driving resumes normally | ☐ | ☐ |
