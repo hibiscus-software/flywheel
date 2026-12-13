@@ -1,0 +1,606 @@
+/*
+ * Copyright (C), 2026 Hibiscus Software. Some rights reserved. This work is
+ * licensed under the terms of the MIT license which can be found in the
+ * root directory of this project.
+ */
+
+using System;
+using System.IO;
+using System.Linq;
+using Flywheel.Gui;
+using Vintagestory.API.Client;
+using Vintagestory.API.Common;
+using Vintagestory.API.Common.Entities;
+using Vintagestory.API.Config;
+using Vintagestory.API.Datastructures;
+using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
+using Vintagestory.GameContent;
+
+namespace Flywheel.Engine;
+
+/// <summary>
+/// A drivable steam traction engine. One class for every size: all tuning comes from
+/// <c>attributes.flywheel</c> in the entity JSON (<see cref="EngineConfig"/>).
+///
+/// Authority: the boiler is simulated on the server only and published to WatchedAttributes
+/// (at most ~4 Hz). Driving follows the 1.22 controlled-mount chain: both sides run the
+/// <see cref="DriveController"/> from the seat's controls, the controlling client's copy moves
+/// the entity and streams its position to the server.
+/// </summary>
+public class EntityTractionEngine : Entity, ISeatInstSupplier, IMountableListener, IRenderer
+{
+    // ---- WatchedAttributes keys (synced to clients and saved with the entity) ----
+    public const string AttrWater = "fw-water";
+    public const string AttrTemp = "fw-temp";
+    public const string AttrFuelTimer = "fw-fueltimer";
+    public const string AttrFuelTotal = "fw-fueltotal";
+    public const string AttrFuelCode = "fw-fuelcode";
+    public const string AttrTargetTemp = "fw-targettemp";
+    public const string AttrSteer = "fw-steer";
+    public const string AttrFirebox = "fw-firebox";
+
+    private const int PublishIntervalMs = 250;
+    private const int AmbientIntervalMs = 5000;
+
+    public EngineConfig Config { get; private set; }
+    public FireboxInventory Inv { get; private set; }
+    public DriveController Drive { get; private set; }
+    /// <summary>The authoritative boiler; null on clients (they read the published gauges).</summary>
+    public Boiler Boiler { get; private set; }
+
+    /// <summary>"small", "medium" or "large", from the entity code.</summary>
+    public string Size => Code?.Path?.Split('-').LastOrDefault() ?? "small";
+
+    private ICoreClientAPI capi;
+    private ICoreServerAPI sapi;
+    private long controllingEntityId;
+    private long lastPublishMs;
+    private long lastAmbientMs = -AmbientIntervalMs;
+    private float ambientC = 20f;
+    private float lastPublishedSteer;
+    private float pubWater = -1f, pubTemp = -1000f, pubFuel = -1f;
+    private GuiDialogBoiler dialog;
+    private EngineVisuals visuals;
+
+    public override bool IsCreature => true;
+    public override bool ApplyGravity => true;
+    public override bool IsInteractable => true;
+    public override float MaterialDensity => 7800f;
+    public override double FrustumSphereRadius => base.FrustumSphereRadius * 2.5;
+    public double RenderOrder => 0.0;
+    public int RenderRange => 999;
+
+    // =====================================================================
+    //  Lifecycle
+    // =====================================================================
+
+    public override void Initialize(EntityProperties properties, ICoreAPI api, long inChunkIndex3d)
+    {
+        Config = (properties.Attributes?["flywheel"]?.AsObject<EngineConfig>(null) ?? new EngineConfig()).Sanitize();
+        Drive = new DriveController(Config);
+
+        base.Initialize(properties, api, inChunkIndex3d);
+
+        capi = api as ICoreClientAPI;
+        sapi = api as ICoreServerAPI;
+
+        Inv = new FireboxInventory(Config.FireboxSlots, EntityId, api);
+        if (WatchedAttributes[AttrFirebox] is ITreeAttribute invTree) Inv.FromTreeAttributes(invTree);
+
+        if (sapi != null)
+        {
+            Boiler = new Boiler(Config, ambientC);
+            LoadBoilerFromAttributes();
+            Inv.SlotModified += _ => PublishInventory();
+        }
+        else
+        {
+            WatchedAttributes.RegisterModifiedListener(AttrFirebox, () =>
+            {
+                if (WatchedAttributes[AttrFirebox] is ITreeAttribute tree) Inv.FromTreeAttributes(tree);
+            });
+            capi.Event.RegisterRenderer(this, EnumRenderStage.Before, "flywheel-engine");
+            visuals = new EngineVisuals(this, capi);
+        }
+    }
+
+    private void LoadBoilerFromAttributes()
+    {
+        var wa = WatchedAttributes;
+        Boiler.WaterL = GameMath.Clamp(wa.GetFloat(AttrWater, 0f), 0f, Config.WaterCapacityL);
+        Boiler.TempC = wa.GetFloat(AttrTemp, ambientC);
+        Boiler.FuelTimer = wa.GetFloat(AttrFuelTimer, 0f);
+        Boiler.FuelTimerTotal = wa.GetFloat(AttrFuelTotal, 0f);
+        Boiler.CurrentFuelCode = wa.GetString(AttrFuelCode, null);
+        Boiler.TargetTempC = wa.GetFloat(AttrTargetTemp, 0f);
+        if (Boiler.FuelTimer <= 0f) Boiler.Extinguish();
+    }
+
+    private bool GaugesChanged() =>
+        Math.Abs(Boiler.WaterL - pubWater) >= 0.01f
+        || Math.Abs(Boiler.TempC - pubTemp) >= 0.1f
+        || Math.Abs(Boiler.FuelTimer - pubFuel) >= 0.2f;
+
+    /// <summary>Copy the boiler into WatchedAttributes. Throttled by the caller; forced on events.</summary>
+    private void PublishBoiler()
+    {
+        if (Boiler == null) return;
+        var wa = WatchedAttributes;
+        wa.SetFloat(AttrWater, Boiler.WaterL);
+        wa.SetFloat(AttrTemp, Boiler.TempC);
+        wa.SetFloat(AttrFuelTimer, Boiler.FuelTimer);
+        wa.SetFloat(AttrFuelTotal, Boiler.FuelTimerTotal);
+        wa.SetFloat(AttrTargetTemp, Boiler.TargetTempC);
+        if (Boiler.CurrentFuelCode != null) wa.SetString(AttrFuelCode, Boiler.CurrentFuelCode);
+        else wa.RemoveAttribute(AttrFuelCode);
+        lastPublishMs = World.ElapsedMilliseconds;
+        pubWater = Boiler.WaterL;
+        pubTemp = Boiler.TempC;
+        pubFuel = Boiler.FuelTimer;
+    }
+
+    private void PublishInventory()
+    {
+        var tree = new TreeAttribute();
+        Inv.ToTreeAttributes(tree);
+        WatchedAttributes[AttrFirebox] = tree;
+        WatchedAttributes.MarkPathDirty(AttrFirebox);
+    }
+
+    /// <summary>Make sure the save holds the live boiler state, not the last 4 Hz snapshot.</summary>
+    public override void ToBytes(BinaryWriter writer, bool forClient)
+    {
+        if (!forClient && sapi != null) PublishBoiler();
+        base.ToBytes(writer, forClient);
+    }
+
+    public override void OnEntityDespawn(EntityDespawnData despawn)
+    {
+        base.OnEntityDespawn(despawn);
+        if (capi != null)
+        {
+            capi.Event.UnregisterRenderer(this, EnumRenderStage.Before);
+            visuals?.Dispose();
+            visuals = null;
+            dialog?.TryClose();
+        }
+    }
+
+    public void Dispose() { }
+
+    public override void OnTesselation(ref Shape entityShape, string shapePathForLogging)
+    {
+        base.OnTesselation(ref entityShape, shapePathForLogging);
+        visuals?.AfterTesselation(ref entityShape);
+    }
+
+    // =====================================================================
+    //  Gauges (readable on both sides)
+    // =====================================================================
+
+    public float WaterL => Boiler?.WaterL ?? WatchedAttributes.GetFloat(AttrWater, 0f);
+    public float TempC => Boiler?.TempC ?? WatchedAttributes.GetFloat(AttrTemp, ambientC);
+    public float FuelTimer => Boiler?.FuelTimer ?? WatchedAttributes.GetFloat(AttrFuelTimer, 0f);
+    public float FuelTimerTotal => Boiler?.FuelTimerTotal ?? WatchedAttributes.GetFloat(AttrFuelTotal, 0f);
+    public string CurrentFuelCode => Boiler != null ? Boiler.CurrentFuelCode : WatchedAttributes.GetString(AttrFuelCode, null);
+    public bool IsBurning => FuelTimer > 0f;
+    public float Pressure => Boiler.PressureFor(TempC, WaterL, Config.WorkingTempC);
+
+    /// <summary>Steering to show on the front axle: live input for the driver, synced for everyone else.</summary>
+    public float VisualSteer =>
+        capi != null && IsLocalPlayerController ? Drive.Steer : WatchedAttributes.GetFloat(AttrSteer, 0f);
+
+    // =====================================================================
+    //  Simulation
+    // =====================================================================
+
+    public override void OnGameTick(float dt)
+    {
+        base.OnGameTick(dt);
+        if (sapi != null) ServerTick(dt);
+        else visuals?.OnGameTick(dt);
+    }
+
+    private void ServerTick(float dt)
+    {
+        long now = World.ElapsedMilliseconds;
+        if (now - lastAmbientMs >= AmbientIntervalMs)
+        {
+            lastAmbientMs = now;
+            ClimateCondition climate = World.BlockAccessor.GetClimateAt(Pos.AsBlockPos, EnumGetClimateMode.NowValues);
+            if (climate != null) ambientC = climate.Temperature;
+        }
+
+        // Driving runs here too so the server knows the throttle (steam demand) and can coast
+        // the engine on its own once the driver gets off.
+        SimulateDrive(dt);
+
+        BoilerEvents events = Boiler.Tick(dt, ambientC, Drive.Throttle, Inv.TakeOneFuel);
+        if ((events & BoilerEvents.BoiledDry) != 0) WarnBoiledDry();
+
+        // Gauges go out at most every PublishIntervalMs, and only when they moved;
+        // fire events go out at once. A cold, parked engine sends nothing.
+        if (events != BoilerEvents.None) PublishBoiler();
+        else if (now - lastPublishMs >= PublishIntervalMs && GaugesChanged()) PublishBoiler();
+
+        if (Math.Abs(Drive.Steer - lastPublishedSteer) > 0.05f || (Drive.Steer == 0f && lastPublishedSteer != 0f))
+        {
+            lastPublishedSteer = Drive.Steer;
+            WatchedAttributes.SetFloat(AttrSteer, Drive.Steer);
+        }
+
+        FlywheelModSystem.Debug(Api, "engine {0}: water={1:0.0}L temp={2:0}C p={3:0.00} fuel={4:0.0}s speed={5:0.00} ev={6}",
+            EntityId, Boiler.WaterL, Boiler.TempC, Boiler.Pressure, Boiler.FuelTimer, Drive.Speed, events);
+    }
+
+    private void WarnBoiledDry()
+    {
+        foreach (var seat in Seatable?.Seats ?? Array.Empty<IMountableSeat>())
+        {
+            if (seat.Passenger is EntityPlayer ep && ep.Player is IServerPlayer sp)
+            {
+                sp.SendMessage(GlobalConstants.GeneralChatGroup, Lang.Get("flywheel:msg-boiled-dry"), EnumChatType.Notification);
+            }
+        }
+    }
+
+    /// <summary>Client: run the drive model every render frame for smooth motion (boat pattern).</summary>
+    public void OnRenderFrame(float dt, EnumRenderStage stage)
+    {
+        if (capi == null || capi.IsGamePaused) return;
+        SimulateDrive(dt);
+        visuals?.OnRenderFrame(dt);
+    }
+
+    private EntityBehaviorSeatable seatable;
+    private EntityBehaviorSeatable Seatable => seatable ??= GetBehavior<EntityBehaviorSeatable>();
+
+    private IMountableSeat ControllingSeat()
+    {
+        var seats = Seatable?.Seats;
+        if (seats == null) return null;
+        IMountableSeat fallback = null;
+        foreach (var seat in seats)
+        {
+            if (!seat.CanControl || seat.Passenger == null) continue;
+            if (seat.Passenger.EntityId == controllingEntityId) return seat;
+            fallback ??= seat;
+        }
+        return fallback;
+    }
+
+    public Entity Controller => ControllingSeat()?.Passenger;
+
+    private bool IsLocalPlayerController =>
+        capi != null && Controller != null && Controller.EntityId == capi.World.Player?.Entity?.EntityId;
+
+    private void SimulateDrive(float dt)
+    {
+        dt = Math.Min(dt, 0.25f);
+        IMountableSeat seat = ControllingSeat();
+
+        // Controlled-mount chain step 1: assign the Controller on every pass. With it set,
+        // the riding client integrates our passive physics and streams the position.
+        if (Seatable != null) Seatable.Controller = seat?.Passenger;
+
+        var input = DriveInput.None;
+        if (seat?.Controls is EntityControls c)
+        {
+            input = new DriveInput { Forward = c.Forward, Backward = c.Backward, Left = c.Left, Right = c.Right };
+        }
+        Drive.Step(dt, input, Pressure);
+
+        bool authoritative = sapi != null ? seat == null : IsLocalPlayerController;
+        if (!authoritative && sapi == null) return; // spectators: interpolation moves us
+
+        if (seat == null && Drive.Speed == 0f)
+        {
+            // Parked: a heavy engine doesn't slide. Ground drag is off in the JSON so that
+            // driving speed is exact; this is what holds it still instead.
+            if (OnGround) { Pos.Motion.X = 0; Pos.Motion.Z = 0; }
+            return;
+        }
+
+        // Yaw first, through the multibox so a blocked turn is refused.
+        if (Drive.YawRateDeg != 0f)
+        {
+            float newYaw = Pos.Yaw + Drive.YawRateDeg * GameMath.DEG2RAD * dt;
+            var physics = GetBehavior<EntityBehaviorPassivePhysicsMultiBox>();
+            if (physics == null || physics.AdjustCollisionBoxesToYaw(dt * 60f, true, newYaw)) Pos.Yaw = newYaw;
+        }
+
+        // Set (never add) the horizontal motion. Motion is blocks per 1/60 s.
+        Vec3f fwd = Forward(Pos.Yaw);
+        double perTick = Drive.Speed / 60.0;
+        Pos.Motion.X = fwd.X * perTick;
+        Pos.Motion.Z = fwd.Z * perTick;
+
+        if (authoritative) TryStepUp();
+    }
+
+    /// <summary>World direction the model's +X (front) points at for a given yaw.</summary>
+    public static Vec3f Forward(float yaw) => new Vec3f(-GameMath.Sin(yaw), 0f, -GameMath.Cos(yaw));
+
+    /// <summary>
+    /// Passive physics has no step height. When the collision boxes would hit something just
+    /// ahead, look for the lowest lift up to <see cref="EngineConfig.StepHeight"/> that clears it.
+    /// The probe must clear the obstacle at the lead position, so walls aren't climbable.
+    /// </summary>
+    private void TryStepUp()
+    {
+        double mx = Pos.Motion.X, mz = Pos.Motion.Z;
+        double len = Math.Sqrt(mx * mx + mz * mz);
+        if (len < 1e-5 || Math.Abs(Pos.Motion.Y) > 0.1) return;
+
+        Cuboidf[] boxes = CurrentCollisionBoxes();
+        if (boxes == null || boxes.Length == 0) return;
+
+        double lead = 0.15 / len;
+        var probe = new Vec3d(Pos.X + mx * lead, Pos.Y + 0.01, Pos.Z + mz * lead);
+        if (!AnyBoxColliding(boxes, probe)) return;
+
+        for (float h = 0.0625f; h <= Config.StepHeight + 0.001f; h += 0.0625f)
+        {
+            probe.Y = Pos.Y + h;
+            if (!AnyBoxColliding(boxes, probe))
+            {
+                Pos.Y += h + 0.001;
+                return;
+            }
+        }
+    }
+
+    // The multibox keeps its yaw-rotated boxes in a protected field; read it rather than
+    // replacing the vanilla physics behavior. Falls back to the plain hitbox.
+    private static readonly System.Reflection.FieldInfo MultiBoxesField =
+        typeof(EntityBehaviorPassivePhysicsMultiBox).GetField("CollisionBoxes",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+    private Cuboidf[] CurrentCollisionBoxes()
+    {
+        var physics = GetBehavior<EntityBehaviorPassivePhysicsMultiBox>();
+        if (physics != null && MultiBoxesField?.GetValue(physics) is Cuboidf[] boxes && boxes.Length > 0) return boxes;
+        return CollisionBox != null ? new[] { CollisionBox } : null;
+    }
+
+    private bool AnyBoxColliding(Cuboidf[] boxes, Vec3d at)
+    {
+        foreach (var box in boxes)
+        {
+            if (World.CollisionTester.IsColliding(World.BlockAccessor, box, at, false)) return true;
+        }
+        return false;
+    }
+
+    // =====================================================================
+    //  Seats
+    // =====================================================================
+
+    public IMountableSeat CreateSeat(IMountable mountable, string seatId, SeatConfig config) =>
+        new TractionEngineSeat(mountable, seatId, config);
+
+    public void DidMount(EntityAgent entityAgent)
+    {
+        if (entityAgent.MountedOn != null && entityAgent.MountedOn.CanControl && controllingEntityId <= 0)
+        {
+            controllingEntityId = entityAgent.EntityId;
+        }
+    }
+
+    public void DidUnmount(EntityAgent entityAgent)
+    {
+        if (controllingEntityId == entityAgent.EntityId)
+        {
+            var next = Seatable?.Seats.FirstOrDefault(s => s.CanControl && s.Passenger != null && s.Passenger != entityAgent);
+            controllingEntityId = next?.Passenger?.EntityId ?? 0;
+        }
+
+        // While controlled, interpolation stops applying server positions but keeps queueing
+        // them; flush that queue for the rider who just got off so the engine doesn't snap back.
+        if (capi != null && entityAgent == capi.World.Player?.Entity)
+        {
+            var interp = GetBehavior<EntityBehaviorInterpolatePosition>();
+            if (interp != null)
+            {
+                EnumHandling handled = EnumHandling.PassThrough;
+                interp.OnReceivedServerPos(true, ref handled);
+            }
+        }
+    }
+
+    public bool AnyMounted() => Seatable?.AnyMounted() == true;
+
+    // =====================================================================
+    //  Interaction
+    // =====================================================================
+
+    public override void OnInteract(EntityAgent byEntity, ItemSlot itemslot, Vec3d hitPosition, EnumInteractMode mode)
+    {
+        if (byEntity is not EntityPlayer player) { base.OnInteract(byEntity, itemslot, hitPosition, mode); return; }
+        bool sneaking = player.Controls.Sneak || player.Controls.ShiftKey;
+
+        if (mode == EnumInteractMode.Attack)
+        {
+            if (sneaking && !AnyMounted()) { TryPickup(player); return; }
+            return; // engines don't take damage
+        }
+
+        if (itemslot?.Itemstack?.Collectible is ILiquidSource && TryFillWater(player, itemslot)) return;
+
+        if (sneaking)
+        {
+            OpenBoilerGui(player);
+            return;
+        }
+
+        base.OnInteract(byEntity, itemslot, hitPosition, mode); // seats: plain right-click mounts
+    }
+
+    /// <summary>Pour water from a held liquid container. Returns false when it held no liquid,
+    /// so an empty bucket falls through to mounting.</summary>
+    private bool TryFillWater(EntityPlayer player, ItemSlot slot)
+    {
+        var src = (ILiquidSource)slot.Itemstack.Collectible;
+        ItemStack content = src.GetContent(slot.Itemstack);
+        if (content == null) return false;
+        if (sapi == null) return true;
+
+        if (content.Collectible.Code.ToString() != "game:waterportion")
+        {
+            Tell(player, "flywheel:msg-water-only");
+            return true;
+        }
+        if (slot.Itemstack.StackSize > 1)
+        {
+            Tell(player, "flywheel:msg-one-container");
+            return true;
+        }
+
+        float itemsPerLitre = src.GetContentProps(slot.Itemstack)?.ItemsPerLitre ?? 100f;
+        float space = Config.WaterCapacityL - Boiler.WaterL;
+        if (space < 1f / itemsPerLitre)
+        {
+            Tell(player, "flywheel:msg-boiler-full");
+            return true;
+        }
+
+        int wantItems = (int)Math.Min(content.StackSize, Math.Floor(space * itemsPerLitre));
+        ItemStack taken = src.TryTakeContent(slot.Itemstack, wantItems);
+        if (taken == null || taken.StackSize <= 0) return true;
+        slot.MarkDirty();
+
+        Boiler.AddWater(taken.StackSize / itemsPerLitre, ambientC);
+        PublishBoiler();
+        World.PlaySoundAt(new AssetLocation("game:sounds/effect/water-fill"), this, null, true, 16f);
+        return true;
+    }
+
+    /// <summary>Both sides: open the firebox inventory for the player, and the dialog on the client.</summary>
+    public void OpenBoilerGui(EntityPlayer player)
+    {
+        IPlayer plr = World.PlayerByUid(player.PlayerUID);
+        if (plr == null) return;
+        plr.InventoryManager.OpenInventory(Inv);
+
+        if (capi != null && dialog == null)
+        {
+            dialog = new GuiDialogBoiler(this, capi);
+            if (dialog.TryOpen()) capi.Network.SendPacketClient(Inv.Open(plr));
+            dialog.OnClosed += () =>
+            {
+                dialog?.Dispose();
+                dialog = null;
+            };
+        }
+    }
+
+    /// <summary>Slot clicks from <see cref="GuiDialogBoiler"/> arrive as entity packets below 1000.</summary>
+    public override void OnReceivedClientPacket(IServerPlayer player, int packetid, byte[] data)
+    {
+        if (packetid < 1000 && Inv.HasOpened(player))
+        {
+            Inv.InvNetworkUtil.HandleClientPacket(player, packetid, data);
+            return;
+        }
+        base.OnReceivedClientPacket(player, packetid, data);
+    }
+
+    private void TryPickup(EntityPlayer player)
+    {
+        // Alive guards a second pickup in the same tick (two players, or a double click).
+        if (sapi == null || !Alive) return;
+        IPlayer plr = World.PlayerByUid(player.PlayerUID);
+        if (plr != null && !World.Claims.TryAccess(plr, Pos.AsBlockPos, EnumBlockAccessFlags.Use)) return;
+
+        Item item = World.GetItem(new AssetLocation(FlywheelModSystem.Domain, "tractionengine-" + Size));
+        if (item == null)
+        {
+            World.Logger.Error("[Flywheel] No item for engine size '{0}', can't pick up.", Size);
+            return;
+        }
+
+        // Close every open view of the firebox before the entity goes away.
+        foreach (var opener in Inv.openedByPlayerGUIds.ToArray())
+        {
+            World.PlayerByUid(opener)?.InventoryManager.CloseInventory(Inv);
+        }
+
+        var stack = new ItemStack(item);
+        Boiler.Extinguish(); // a burning fire is put out; the item that was burning is lost
+        ItemTractionEngine.StoreContents(stack, Boiler.WaterL, Inv);
+
+        if (!player.TryGiveItemStack(stack)) World.SpawnItemEntity(stack, Pos.XYZ.Add(0, 0.5, 0));
+        World.Logger.Audit("{0} picked up {1} at {2}.", player.GetName(), Code, Pos.AsBlockPos);
+        Die(EnumDespawnReason.PickedUp);
+    }
+
+    private static void Tell(EntityPlayer player, string langKey)
+    {
+        (player.Player as IServerPlayer)?.SendMessage(GlobalConstants.GeneralChatGroup, Lang.Get(langKey), EnumChatType.Notification);
+    }
+
+    public override bool CanCollect(Entity byEntity) => false;
+
+    /// <summary>Engines don't take damage (no explosions yet; see TODO(explosion) in Boiler).</summary>
+    public override bool ReceiveDamage(DamageSource damageSource, float damage) => false;
+
+    public override WorldInteraction[] GetInteractionHelp(IClientWorldAccessor world, EntitySelection es, IClientPlayer player)
+    {
+        var help = base.GetInteractionHelp(world, es, player).ToList();
+        help.Add(new WorldInteraction { ActionLangCode = "flywheel:help-boiler", MouseButton = EnumMouseButton.Right, HotKeyCode = "shift" });
+        help.Add(new WorldInteraction { ActionLangCode = "flywheel:help-pickup", MouseButton = EnumMouseButton.Left, HotKeyCode = "shift" });
+        return help.ToArray();
+    }
+
+    public override string GetInfoText()
+    {
+        var sb = new System.Text.StringBuilder(base.GetInfoText());
+        sb.AppendLine(Lang.Get("flywheel:info-water", WaterL, Config.WaterCapacityL));
+        sb.AppendLine(Lang.Get("flywheel:info-temp", TempC));
+        sb.AppendLine(Lang.Get("flywheel:info-pressure", Pressure * 100f));
+        return sb.ToString();
+    }
+
+    // =====================================================================
+    //  Dev tooling (/flywheel boiler ...)
+    // =====================================================================
+
+    public string DescribeState()
+    {
+        return string.Format(
+            "{0}: water {1:0.0}/{2:0} L, temp {3:0} °C, pressure {4:0}%, fire {5} ({6:0.0}/{7:0.0} s), speed {8:0.00} b/s, ambient {9:0} °C",
+            Code, WaterL, Config.WaterCapacityL, TempC, Pressure * 100f,
+            CurrentFuelCode ?? "out", FuelTimer, FuelTimerTotal, Drive.Speed, ambientC);
+    }
+
+    public void DebugSetWater(float litres)
+    {
+        Boiler.WaterL = GameMath.Clamp(litres, 0f, Config.WaterCapacityL);
+        PublishBoiler();
+    }
+
+    public void DebugSetTemp(float tempC)
+    {
+        Boiler.TempC = tempC;
+        PublishBoiler();
+    }
+
+    /// <summary>Set the fire's remaining burn time. Lights it with the first whitelisted fuel if it was out.</summary>
+    public bool DebugSetFuel(float seconds)
+    {
+        if (seconds <= 0f) { Boiler.Extinguish(); PublishBoiler(); return true; }
+        if (!Boiler.IsBurning)
+        {
+            var fuels = Api.ModLoader.GetModSystem<FlywheelModSystem>().Fuels;
+            FuelInfo fuel = fuels.Get("game:charcoal") ?? fuels.All.FirstOrDefault();
+            if (fuel == null) return false;
+            Boiler.CurrentFuelCode = fuel.Code;
+            Boiler.TargetTempC = Math.Min(fuel.BurnTemperature, Config.MaxTempC);
+        }
+        Boiler.FuelTimer = seconds;
+        Boiler.FuelTimerTotal = Math.Max(Boiler.FuelTimerTotal, seconds);
+        PublishBoiler();
+        return true;
+    }
+}

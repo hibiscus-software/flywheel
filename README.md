@@ -1,6 +1,10 @@
 # Flywheel
 
-A Vintage Story 1.22.7 code mod.
+A Vintage Story 1.22.7 code mod that adds drivable steam traction engines in three sizes. They
+burn coal or charcoal, run on water, and only move once the boiler has built up pressure.
+
+- [docs/DESIGN.md](docs/DESIGN.md): how it works, tuning, controls and the shape contract for models.
+- [docs/SMOKE_TEST.md](docs/SMOKE_TEST.md): the in-game checklist.
 
 ## Requirements
 - .NET 10 SDK (Vintage Story 1.22 runs on .NET 10)
@@ -10,6 +14,13 @@ A Vintage Story 1.22.7 code mod.
 ## Build
 - `dotnet build` builds into `Flywheel/bin/Debug/Mods/flywheel/`.
 - `dotnet build -c Release` also writes `Releases/flywheel_<version>.zip`.
+
+## Test
+`dotnet test Flywheel.Tests` runs the unit tests for the boiler, fuel whitelist and drive model.
+They don't need a game install.
+
+## Placeholder art
+`python tools/gen_placeholders.py` regenerates the placeholder engine shape and textures.
 
 ## Run / debug
 `Flywheel/Properties/launchSettings.json` has **Client** and **Server** profiles that start the game with

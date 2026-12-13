@@ -48,3 +48,7 @@ runs:
     - name: Build
       shell: bash
       run: dotnet build Flywheel.sln -c Release -warnaserror
+
+    - name: Test
+      shell: bash
+      run: dotnet test Flywheel.Tests/Flywheel.Tests.csproj -c Release --no-build

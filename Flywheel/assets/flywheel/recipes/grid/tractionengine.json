@@ -1,0 +1,32 @@
+[
+	{
+		"ingredientPattern": "PPP,I_I",
+		"width": 3,
+		"height": 2,
+		"ingredients": {
+			"P": { "type": "item", "code": "game:metalplate-iron" },
+			"I": { "type": "item", "code": "game:ingot-iron" }
+		},
+		"output": { "type": "item", "code": "flywheel:tractionengine-small" }
+	},
+	{
+		"ingredientPattern": "PPP,PIP,I_I",
+		"width": 3,
+		"height": 3,
+		"ingredients": {
+			"P": { "type": "item", "code": "game:metalplate-iron" },
+			"I": { "type": "item", "code": "game:ingot-iron" }
+		},
+		"output": { "type": "item", "code": "flywheel:tractionengine-medium" }
+	},
+	{
+		"ingredientPattern": "PPP,PPP,III",
+		"width": 3,
+		"height": 3,
+		"ingredients": {
+			"P": { "type": "item", "code": "game:metalplate-iron" },
+			"I": { "type": "item", "code": "game:ingot-iron" }
+		},
+		"output": { "type": "item", "code": "flywheel:tractionengine-large" }
+	}
+]

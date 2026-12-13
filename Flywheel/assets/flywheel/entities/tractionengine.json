@@ -1,0 +1,107 @@
+{
+	"code": "tractionengine",
+	"class": "EntityTractionEngine",
+	"tags": ["inanimate", "vehicle"],
+	"variantgroups": [
+		{ "code": "size", "states": ["small", "medium", "large"] }
+	],
+	"weight": 3000,
+	"attributes": {
+		"shouldSwivelFromMotion": false,
+		"flywheelSounds": {
+			"chuff": "game:sounds/effect/extinguish1",
+			"fire": "game:sounds/environment/fireplace"
+		},
+		"flywheelByType": {
+			"*-small": {
+				"waterCapacityL": 40, "fireboxSlots": 1, "fireboxEfficiency": 1.0,
+				"heatRate": 6, "coolRate": 2, "workingTempC": 180, "maxTempC": 250,
+				"topSpeed": 3.0, "accel": 0.6, "coastDecel": 0.4, "turnRate": 45,
+				"reverseSpeedMult": 0.5, "minDrivePressure": 0.25, "stepHeight": 1.0,
+				"idleUse": 0.01, "driveUse": 0.05, "towStrength": 1,
+				"rearWheelRadius": 0.5, "frontWheelRadius": 0.3125, "steerVisualDeg": 25
+			},
+			"*-medium": {
+				"waterCapacityL": 80, "fireboxSlots": 2, "fireboxEfficiency": 1.1,
+				"heatRate": 4, "coolRate": 1.5, "workingTempC": 190, "maxTempC": 260,
+				"topSpeed": 2.5, "accel": 0.45, "coastDecel": 0.3, "turnRate": 35,
+				"reverseSpeedMult": 0.5, "minDrivePressure": 0.25, "stepHeight": 1.0,
+				"idleUse": 0.015, "driveUse": 0.08, "towStrength": 2,
+				"rearWheelRadius": 0.5, "frontWheelRadius": 0.3125, "steerVisualDeg": 25
+			},
+			"*-large": {
+				"waterCapacityL": 150, "fireboxSlots": 3, "fireboxEfficiency": 1.2,
+				"heatRate": 2.5, "coolRate": 1, "workingTempC": 200, "maxTempC": 270,
+				"topSpeed": 2.0, "accel": 0.3, "coastDecel": 0.2, "turnRate": 25,
+				"reverseSpeedMult": 0.5, "minDrivePressure": 0.25, "stepHeight": 1.0,
+				"idleUse": 0.02, "driveUse": 0.12, "towStrength": 3,
+				"rearWheelRadius": 0.5, "frontWheelRadius": 0.3125, "steerVisualDeg": 25
+			}
+		}
+	},
+	"hitboxSizeByType": {
+		"*-small": { "x": 1.2, "y": 1.2 },
+		"*-medium": { "x": 1.4, "y": 1.4 },
+		"*-large": { "x": 1.75, "y": 1.75 }
+	},
+	"selectionBoxSizeByType": {
+		"*-small": { "x": 2.2, "y": 1.6 },
+		"*-medium": { "x": 2.6, "y": 1.9 },
+		"*-large": { "x": 3.2, "y": 2.3 }
+	},
+	"behaviorConfigs": {
+		"passivephysicsmultibox": {
+			"collisionBoxesByType": {
+				"*-small": [
+					{ "x1": -0.6, "y1": 0, "z1": 0, "x2": 0.6, "y2": 1.1, "z2": 1.15 },
+					{ "x1": -0.6, "y1": 0, "z1": -1.15, "x2": 0.6, "y2": 1.1, "z2": 0 }
+				],
+				"*-medium": [
+					{ "x1": -0.7, "y1": 0, "z1": 0, "x2": 0.7, "y2": 1.35, "z2": 1.44 },
+					{ "x1": -0.7, "y1": 0, "z1": -1.44, "x2": 0.7, "y2": 1.35, "z2": 0 }
+				],
+				"*-large": [
+					{ "x1": -0.875, "y1": 0, "z1": 0, "x2": 0.875, "y2": 1.7, "z2": 1.8 },
+					{ "x1": -0.875, "y1": 0, "z1": -1.8, "x2": 0.875, "y2": 1.7, "z2": 0 }
+				]
+			},
+			"groundDragFactor": 0,
+			"airDragFallingFactor": 0.5,
+			"gravityFactor": 1.0
+		},
+		"creaturecarrier": {
+			"seatsByType": {
+				"*-large": [
+					{ "seatId": "driver", "apName": "ap-seat-driver", "controllable": true, "bodyYawLimit": null, "eyeHeight": 1.6 },
+					{ "seatId": "passenger", "apName": "ap-seat-passenger", "controllable": false, "bodyYawLimit": null, "eyeHeight": 1.6 }
+				],
+				"*": [
+					{ "seatId": "driver", "apName": "ap-seat-driver", "controllable": true, "bodyYawLimit": null, "eyeHeight": 1.6 }
+				]
+			}
+		}
+	},
+	"client": {
+		"renderer": "Shape",
+		"sizeByType": {
+			"*-small": 0.8,
+			"*-medium": 1.0,
+			"*-large": 1.25
+		},
+		"shape": { "base": "flywheel:entity/tractionengine" },
+		"behaviors": [
+			{ "code": "repulseagents" },
+			{ "code": "passivephysicsmultibox" },
+			{ "code": "interpolateposition" },
+			{ "code": "creaturecarrier" }
+		]
+	},
+	"server": {
+		"behaviors": [
+			{ "code": "repulseagents" },
+			{ "code": "passivephysicsmultibox" },
+			{ "code": "creaturecarrier" }
+		]
+	},
+	"sounds": {}
+}

@@ -1,2 +1,35 @@
 {
+	"item-tractionengine-small": "Small traction engine",
+	"item-tractionengine-medium": "Traction engine",
+	"item-tractionengine-large": "Large traction engine",
+	"entity-tractionengine-small": "Small traction engine",
+	"entity-tractionengine-medium": "Traction engine",
+	"entity-tractionengine-large": "Large traction engine",
+
+	"size-small": "Small",
+	"size-medium": "Medium",
+	"size-large": "Large",
+
+	"item-water": "Boiler water: {0:0.#} L",
+	"item-fuel": "Firebox holds fuel",
+
+	"info-water": "Water: {0:0.#} / {1:0} L",
+	"info-temp": "Boiler: {0:0} °C",
+	"info-pressure": "Pressure: {0:0}%",
+
+	"gui-title": "{0} engine boiler",
+	"gui-burning": "Burning {0}: {1:0} s left",
+	"gui-fire-out": "Fire is out",
+	"gui-water": "Water: {0:0.#} / {1:0} L",
+	"gui-temp": "Temperature: {0:0} °C",
+	"gui-pressure": "Pressure: {0:0}%",
+
+	"help-boiler": "Open boiler",
+	"help-pickup": "Pick up",
+	"hotkey-boiler": "Traction engine: open boiler",
+
+	"msg-boiled-dry": "The boiler has run dry! The fire went out.",
+	"msg-water-only": "Only fresh water can go in the boiler.",
+	"msg-one-container": "Pour from one container at a time.",
+	"msg-boiler-full": "The boiler is full."
 }

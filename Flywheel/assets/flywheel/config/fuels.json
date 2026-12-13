@@ -1,0 +1,10 @@
+{
+	"__comment": "Fuel whitelist. Only these codes burn in a firebox. burnMult scales the item's own combustibleProps.burnDuration. Multipliers are placeholders (open decision).",
+	"fuels": [
+		{ "code": "game:charcoal", "burnMult": 1.0 },
+		{ "code": "game:coke", "burnMult": 1.0 },
+		{ "code": "game:ore-lignite", "burnMult": 1.0 },
+		{ "code": "game:ore-bituminouscoal", "burnMult": 1.0 },
+		{ "code": "game:ore-anthracite", "burnMult": 1.0 }
+	]
+}

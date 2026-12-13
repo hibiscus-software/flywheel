@@ -3,7 +3,7 @@
   "modid": "flywheel",
   "name": "Flywheel",
   "authors": ["Hibiscus Software"],
-  "description": "A Vintage Story mod.",
+  "description": "Drivable steam traction engines that burn coal or charcoal and run on water.",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,

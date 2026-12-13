@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Unit tests for the pure simulation code. Links the source files directly so the
+       tests build and run without a Vintage Story install. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Flywheel\Engine\Boiler.cs" Link="Engine\Boiler.cs" />
+    <Compile Include="..\Flywheel\Engine\EngineConfig.cs" Link="Engine\EngineConfig.cs" />
+    <Compile Include="..\Flywheel\Engine\FuelTable.cs" Link="Engine\FuelTable.cs" />
+    <Compile Include="..\Flywheel\Engine\DriveController.cs" Link="Engine\DriveController.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+</Project>
