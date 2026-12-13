@@ -29,6 +29,8 @@ public static class EngineShape
     /// <summary>Steering clip: frame 0 = full left lock, <see cref="SteerFrames"/> = full right.</summary>
     public const string SteerAnim = "fw-steer";
     public const int SteerFrames = 20;
+    /// <summary>Animation version for every engine clip: 0 rotates about rotationOrigin.</summary>
+    public const int AnimVersion = 0;
 
     private static readonly ConditionalWeakTable<Shape, Shape> Cache = new();
 
@@ -64,11 +66,23 @@ public static class EngineShape
             ClearInverseTransforms(shape.Elements);
         }
 
+        // Spin animated parts about their rotationOrigin. In animation version 1 the game applies
+        // a keyframe rotation about the element's `from` corner instead, so every wheel, the
+        // crankshaft, countershaft, governor and connecting rod orbited a corner: wheels bobbed
+        // into the ground and the linkage swung about. The art (and its preview) puts each pivot
+        // at rotationOrigin, which is what version 0 uses. For anything not animated the two
+        // versions build the same matrix, so the static model, pivot and attachment points are
+        // unchanged. Clone() deep-copies the clips, so the asset itself is untouched.
+        foreach (Animation anim in shape.Animations ?? System.Array.Empty<Animation>())
+        {
+            anim.Version = AnimVersion;
+        }
+
         ShapeElement steer = shape.GetElementByName(cfg.Parts.Steer);
         if (steer != null)
         {
             var anims = new List<Animation>(shape.Animations ?? System.Array.Empty<Animation>());
-            anims.Add(SteerAnimation(steer.Name, cfg.SteerVisualDeg, anims.Count > 0 ? anims[0].Version : 1));
+            anims.Add(SteerAnimation(steer.Name, cfg.SteerVisualDeg, AnimVersion));
             shape.Animations = anims.ToArray();
         }
         else
@@ -98,7 +112,7 @@ public static class EngineShape
     /// <summary>A pose clip for the steering element: we place its frame directly, never play it.
     /// Turning about +Y swings the front to the model's left whichever way the art faces.
     /// Every rotation axis is set: the keyframe lerp reads all three. The version must match the
-    /// shape's own clips, or the animator logs mixed versions and blends wrongly.</summary>
+    /// other clips (<see cref="AnimVersion"/>): the animator uses the highest running one for all.</summary>
     private static Animation SteerAnimation(string element, float lockDeg, int version)
     {
         AnimationKeyFrame Pose(int frame, double yDeg) => new AnimationKeyFrame

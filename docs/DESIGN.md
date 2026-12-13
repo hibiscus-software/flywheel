@@ -246,6 +246,18 @@ pivot. The animator multiplies each animated joint by that inverse, so stale mat
 pivot turn twice, and every moving part (wheels, crank, steering) lands in a mirrored spot in the
 air. `EngineShape` clears the caches after wrapping, and `InitForAnimations` rebuilds them.
 
+### Animation version
+
+The kit's clips say `version: 1`. In version 1 the game applies a keyframe rotation about the
+element's `from` corner, not its `rotationOrigin`. The art puts every pivot at `rotationOrigin`
+(hub centres, crank axis, crosshead pin), as its own preview does. Played as version 1, the hubs
+orbited their corners: the rear wheels by 0.21 blocks and the front by 0.15 blocks a turn, so
+wheels sank into the ground and the linkage swung. `EngineShape` sets every clip, and the code-built
+steering clip, to version 0, which rotates about `rotationOrigin`. For parts that aren't animated
+both versions build the same matrix (base rotations and scale 1), so the static model, the yaw
+pivot and the attachment points don't move. The animator uses the highest version among running
+clips for the whole skeleton, so all clips must agree.
+
 ### Z-fighting
 
 The kit builds round parts (spokes, hub bosses, cogs, rim lips) from copies of one box turned about

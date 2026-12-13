@@ -105,7 +105,7 @@ Useful: `/flywheel info`, `/flywheel boiler water 40`, `/flywheel boiler temp 20
 | Another player sees the driver sitting, not standing | — | ☐ |
 | On mounting, the camera faces the chimney straight away with no swing or flip, from any approach angle and on the first mount after login | ☐ | ☐ |
 | No flickering faces on spokes, hubs, gears or rims, close up and from 20 blocks away | ☐ | ☐ |
-| While driving, the wheels, crank and steering move in place: nothing lifts off or floats away from the engine | ☐ | ☐ |
+| While driving, every wheel, the crank, countershaft, governor and rod spin about their own axles: no wheel bobs or sinks into the ground, nothing floats away (compare the art preview video) | ☐ | ☐ |
 | Collision matches the visual body (F3 + wireframe entity boxes); players can't walk through the boiler | ☐ | ☐ |
 | The selection outline hugs the body at 0°, 45° and 90° headings; it doesn't select from well off the sides | ☐ | ☐ |
 | Right-click help lists "Fill boiler with water" with bucket/jug icons | ☐ | ☐ |
