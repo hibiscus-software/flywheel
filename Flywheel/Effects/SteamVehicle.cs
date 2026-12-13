@@ -56,7 +56,10 @@ namespace Flywheel.Effects
             } else velocity.X=velocity.Y=velocity.Z=0;
             seen=true;
             origin.Set(p.X,p.InternalY+lift,p.Z);
-            var state=entity.AnimManager==null ? null : entity.AnimManager.GetAnimationState("steam");
+            // The client animator only exists once the shape has been tesselated; before that
+            // AnimationManager.GetAnimationState throws.
+            var am=entity.AnimManager;
+            var state=am==null || am.Animator==null ? null : am.GetAnimationState("steam");
             bool run=state!=null && state.Active;
             var a=entity.WatchedAttributes;
             emitter.Tick(dt,origin,p.Yaw+offset,velocity,

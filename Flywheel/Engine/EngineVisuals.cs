@@ -70,7 +70,7 @@ public sealed class EngineVisuals : IDisposable
     }
 
     private RunningAnimation State(AnimationMetaData meta) =>
-        meta == null ? null : engine.AnimManager?.GetAnimationState(meta.Animation);
+        meta == null || engine.AnimManager?.Animator == null ? null : engine.AnimManager.GetAnimationState(meta.Animation);
 
     /// <summary>Hold a clip at full weight. Speed-0 clips skip the animator's own blending,
     /// and an eased-in crank at partial weight would pull the rods off their pins.</summary>
