@@ -2,7 +2,8 @@
 
 A Vintage Story 1.22.7 code mod that adds drivable steam traction engines in three sizes. They
 burn coal or charcoal, run on water, and only move once the boiler has built up pressure. Each
-size tows a matching plow (P-1 / P-3 / P-5) that turns grass soil into farmland behind it.
+size tows a matching plow (P-1 / P-3 / P-5) that turns grass soil into farmland behind it, and a
+matching seed drill (S-1 / S-3 / S-5) that sows one crop per row into farmland from its hopper.
 
 - [docs/DESIGN.md](docs/DESIGN.md): how it works, tuning, controls and the shape contract for models.
 - [docs/SMOKE_TEST.md](docs/SMOKE_TEST.md): the in-game checklist.
@@ -29,6 +30,10 @@ The plows come from the plow kit: `python tools/sync_plow_art.py <path-to-plow-k
 their shapes, atlases, `Flywheel/Plows/PlowDimensions.cs` and the art JSON (into `docs/art/` and
 `Flywheel/assets/flywheel/config/plowart/`, which the game reads for the hitch geometry), and
 de-z-fights the shapes and rebuilds the collision profiles.
+The seed drills come from the seeder kit: `python tools/sync_seeder_art.py <path-to-seeder-kit>`
+re-imports their shapes and shared atlas, regenerates `Flywheel/Seeders/SeederDimensions.cs`,
+copies the art JSON into `docs/art/`, de-z-fights and rebuilds the collision profiles. Mirror any
+changed tow length into `entities/seeder.json` (`towLength`).
 Don't rename anything in the shapes by hand: the next sync overwrites it. See [docs/DESIGN.md](docs/DESIGN.md#engine-art-v2).
 
 ## Run / debug

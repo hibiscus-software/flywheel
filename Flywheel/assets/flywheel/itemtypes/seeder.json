@@ -1,0 +1,204 @@
+{
+	"code": "seeder",
+	"class": "ItemSeeder",
+	"variantgroups": [
+		{
+			"code": "size",
+			"states": [
+				"small",
+				"medium",
+				"large"
+			]
+		}
+	],
+	"maxstacksize": 1,
+	"creativeinventory": {
+		"general": [
+			"*"
+		],
+		"items": [
+			"*"
+		]
+	},
+	"shapeByType": {
+		"*-small": {
+			"base": "flywheel:entity/seeder/small"
+		},
+		"*-medium": {
+			"base": "flywheel:entity/seeder/medium"
+		},
+		"*-large": {
+			"base": "flywheel:entity/seeder/large"
+		}
+	},
+	"textures": {
+		"all": {
+			"base": "flywheel:entity/seeder/materials"
+		}
+	},
+	"materialDensity": 2000,
+	"guiTransformByType": {
+		"*-small": {
+			"translation": {
+				"x": 0,
+				"y": 0,
+				"z": 0
+			},
+			"rotation": {
+				"x": -32,
+				"y": -35,
+				"z": -180
+			},
+			"origin": {
+				"x": 0.5,
+				"y": 0.75,
+				"z": 0.5
+			},
+			"scale": 0.25
+		},
+		"*-medium": {
+			"translation": {
+				"x": 0,
+				"y": 0,
+				"z": 0
+			},
+			"rotation": {
+				"x": -32,
+				"y": -35,
+				"z": -180
+			},
+			"origin": {
+				"x": 0.5,
+				"y": 0.8,
+				"z": 0.5
+			},
+			"scale": 0.2
+		},
+		"*-large": {
+			"translation": {
+				"x": 0,
+				"y": 0,
+				"z": 0
+			},
+			"rotation": {
+				"x": -32,
+				"y": -35,
+				"z": -180
+			},
+			"origin": {
+				"x": 0.5,
+				"y": 0.9,
+				"z": 0.5
+			},
+			"scale": 0.15
+		}
+	},
+	"fpHandTransformByType": {
+		"*-small": {
+			"rotation": {
+				"x": 0,
+				"y": 30,
+				"z": 0
+			},
+			"origin": {
+				"x": 0.5,
+				"y": 0.75,
+				"z": 0.5
+			},
+			"scale": 0.325
+		},
+		"*-medium": {
+			"rotation": {
+				"x": 0,
+				"y": 30,
+				"z": 0
+			},
+			"origin": {
+				"x": 0.5,
+				"y": 0.8,
+				"z": 0.5
+			},
+			"scale": 0.26
+		},
+		"*-large": {
+			"rotation": {
+				"x": 0,
+				"y": 30,
+				"z": 0
+			},
+			"origin": {
+				"x": 0.5,
+				"y": 0.9,
+				"z": 0.5
+			},
+			"scale": 0.195
+		}
+	},
+	"tpHandTransformByType": {
+		"*-small": {
+			"translation": {
+				"x": -1.2,
+				"y": -0.6,
+				"z": -0.8
+			},
+			"origin": {
+				"x": 0.5,
+				"y": 0.75,
+				"z": 0.5
+			},
+			"scale": 0.15
+		},
+		"*-medium": {
+			"translation": {
+				"x": -1.2,
+				"y": -0.6,
+				"z": -0.8
+			},
+			"origin": {
+				"x": 0.5,
+				"y": 0.8,
+				"z": 0.5
+			},
+			"scale": 0.12
+		},
+		"*-large": {
+			"translation": {
+				"x": -1.2,
+				"y": -0.6,
+				"z": -0.8
+			},
+			"origin": {
+				"x": 0.5,
+				"y": 0.9,
+				"z": 0.5
+			},
+			"scale": 0.09
+		}
+	},
+	"groundTransformByType": {
+		"*-small": {
+			"origin": {
+				"x": 0.5,
+				"y": 0.75,
+				"z": 0.5
+			},
+			"scale": 0.275
+		},
+		"*-medium": {
+			"origin": {
+				"x": 0.5,
+				"y": 0.8,
+				"z": 0.5
+			},
+			"scale": 0.22000000000000003
+		},
+		"*-large": {
+			"origin": {
+				"x": 0.5,
+				"y": 0.9,
+				"z": 0.5
+			},
+			"scale": 0.165
+		}
+	}
+}

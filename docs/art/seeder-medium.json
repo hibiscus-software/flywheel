@@ -1,0 +1,238 @@
+{
+  "size": "medium",
+  "rows": 3,
+  "workWidthBlocks": 3,
+  "transportWidthBlocks": 3,
+  "foldable": false,
+  "wheelRadius": 0.5,
+  "units": "blocks",
+  "nativeCenter": [
+    8,
+    0,
+    8
+  ],
+  "forward": "-X",
+  "up": "+Y",
+  "matchingEngineDrawpin": [
+    2.28156,
+    0.5675,
+    0.0
+  ],
+  "originRelativeToEngine": [
+    4.28156,
+    0,
+    0
+  ],
+  "attachments": {
+    "hitch": {
+      "owner": "Carrier",
+      "pointInOwnerUnits": [
+        -1.0,
+        0.25,
+        0.75
+      ],
+      "raisedBlocks": [
+        -2.0,
+        0.5675,
+        0.0
+      ]
+    },
+    "frontfar": {
+      "owner": "FrontFar",
+      "pointInOwnerUnits": [
+        1.0,
+        1.0,
+        1.25
+      ],
+      "raisedBlocks": [
+        -0.875,
+        0.5,
+        -1.28125
+      ]
+    },
+    "frontnear": {
+      "owner": "FrontNear",
+      "pointInOwnerUnits": [
+        1.0,
+        1.0,
+        1.25
+      ],
+      "raisedBlocks": [
+        -0.875,
+        0.5,
+        1.28125
+      ]
+    },
+    "fillmain": {
+      "owner": "Carrier",
+      "pointInOwnerUnits": [
+        31.0,
+        18.67,
+        0.75
+      ],
+      "raisedBlocks": [
+        0.0,
+        1.71875,
+        0.0
+      ]
+    },
+    "outlet1": {
+      "owner": "LiftMain",
+      "pointInOwnerUnits": [
+        0.75,
+        -4.25,
+        -14.5
+      ],
+      "raisedBlocks": [
+        0.0625,
+        0.3125,
+        -1.0
+      ]
+    },
+    "soil1": {
+      "owner": "LiftMain",
+      "pointInOwnerUnits": [
+        1.25,
+        -5.25,
+        -14.5
+      ],
+      "raisedBlocks": [
+        0.09375,
+        0.25,
+        -1.0
+      ]
+    },
+    "press1": {
+      "owner": "Press1",
+      "pointInOwnerUnits": [
+        0.75,
+        0.75,
+        2.25
+      ],
+      "raisedBlocks": [
+        0.6875,
+        0.5,
+        -1.0
+      ]
+    },
+    "outlet2": {
+      "owner": "LiftMain",
+      "pointInOwnerUnits": [
+        0.75,
+        -4.25,
+        1.5
+      ],
+      "raisedBlocks": [
+        0.0625,
+        0.3125,
+        0.0
+      ]
+    },
+    "soil2": {
+      "owner": "LiftMain",
+      "pointInOwnerUnits": [
+        1.25,
+        -5.25,
+        1.5
+      ],
+      "raisedBlocks": [
+        0.09375,
+        0.25,
+        0.0
+      ]
+    },
+    "press2": {
+      "owner": "Press2",
+      "pointInOwnerUnits": [
+        0.75,
+        0.75,
+        2.25
+      ],
+      "raisedBlocks": [
+        0.6875,
+        0.5,
+        0.0
+      ]
+    },
+    "outlet3": {
+      "owner": "LiftMain",
+      "pointInOwnerUnits": [
+        0.75,
+        -4.25,
+        17.5
+      ],
+      "raisedBlocks": [
+        0.0625,
+        0.3125,
+        1.0
+      ]
+    },
+    "soil3": {
+      "owner": "LiftMain",
+      "pointInOwnerUnits": [
+        1.25,
+        -5.25,
+        17.5
+      ],
+      "raisedBlocks": [
+        0.09375,
+        0.25,
+        1.0
+      ]
+    },
+    "press3": {
+      "owner": "Press3",
+      "pointInOwnerUnits": [
+        0.75,
+        0.75,
+        2.25
+      ],
+      "raisedBlocks": [
+        0.6875,
+        0.5,
+        1.0
+      ]
+    }
+  },
+  "wheelJoints": [
+    "FrontFar",
+    "FrontNear"
+  ],
+  "rearJoints": [],
+  "pressWheels": [
+    "Press1",
+    "Press2",
+    "Press3"
+  ],
+  "lidJoints": [
+    "LidMain"
+  ],
+  "liftJoints": [
+    "LiftMain"
+  ],
+  "feedShafts": [
+    "MeterMain"
+  ],
+  "restLiftY": 0.625,
+  "liftTravel": 0.25,
+  "showcaseFrames": 345,
+  "cycleWorkingFrames": [
+    165,
+    285
+  ],
+  "boundsRaised": [
+    [
+      -2.078125,
+      -0.003796,
+      -1.484375
+    ],
+    [
+      0.943069,
+      1.884375,
+      1.484375
+    ]
+  ],
+  "cuboids": 603,
+  "animatedNodes": 13,
+  "quads": 3534
+}

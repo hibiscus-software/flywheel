@@ -1,0 +1,19 @@
+{
+	"schemaVersion": 1,
+	"entityPrefix": "",
+	"entityCodes": ["flywheel:seeder-medium"],
+	"sourceShape": "flywheel:entity/seeder/medium",
+	"requiredClass": "Flywheel.Seeders.EntitySeeder",
+	"editedCollisionModel": false,
+	"authorEditedAfterCompaction": false,
+	"boxes": [
+		[-0.5, 0, -1.5, 0.5, 1.875, 1.5],
+		[0.75, 0, -1.5, 1, 1, -1.25],
+		[0.5, 0, -1.25, 1, 0.75, -1],
+		[0.75, 0, -1, 1.5, 0.75, 1],
+		[0.5, 0, 1, 1, 0.75, 1.25],
+		[0.75, 0, 1.25, 1, 1.25, 1.5]
+	],
+	"dryInteriorBoxes": [],
+	"attachmentBoxes": {}
+}

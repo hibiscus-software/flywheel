@@ -1,0 +1,158 @@
+{
+  "size": "small",
+  "rows": 1,
+  "workWidthBlocks": 1,
+  "transportWidthBlocks": 1.5,
+  "foldable": false,
+  "wheelRadius": 0.375,
+  "units": "blocks",
+  "nativeCenter": [
+    8,
+    0,
+    8
+  ],
+  "forward": "-X",
+  "up": "+Y",
+  "matchingEngineDrawpin": [
+    1.55659,
+    0.36465,
+    0.0
+  ],
+  "originRelativeToEngine": [
+    3.11909,
+    0,
+    0
+  ],
+  "attachments": {
+    "hitch": {
+      "owner": "Carrier",
+      "pointInOwnerUnits": [
+        -1.0,
+        0.25,
+        0.75
+      ],
+      "raisedBlocks": [
+        -1.5625,
+        0.36465,
+        0.0
+      ]
+    },
+    "frontfar": {
+      "owner": "FrontFar",
+      "pointInOwnerUnits": [
+        1.0,
+        1.0,
+        1.25
+      ],
+      "raisedBlocks": [
+        -0.5625,
+        0.375,
+        -0.578125
+      ]
+    },
+    "frontnear": {
+      "owner": "FrontNear",
+      "pointInOwnerUnits": [
+        1.0,
+        1.0,
+        1.25
+      ],
+      "raisedBlocks": [
+        -0.5625,
+        0.375,
+        0.578125
+      ]
+    },
+    "fillmain": {
+      "owner": "Carrier",
+      "pointInOwnerUnits": [
+        24.0,
+        19.9156,
+        0.75
+      ],
+      "raisedBlocks": [
+        0.0,
+        1.59375,
+        0.0
+      ]
+    },
+    "outlet1": {
+      "owner": "LiftMain",
+      "pointInOwnerUnits": [
+        0.75,
+        -4.25,
+        1.5
+      ],
+      "raisedBlocks": [
+        0.0625,
+        0.3125,
+        0.0
+      ]
+    },
+    "soil1": {
+      "owner": "LiftMain",
+      "pointInOwnerUnits": [
+        1.25,
+        -5.25,
+        1.5
+      ],
+      "raisedBlocks": [
+        0.09375,
+        0.25,
+        0.0
+      ]
+    },
+    "press1": {
+      "owner": "Press1",
+      "pointInOwnerUnits": [
+        0.75,
+        0.75,
+        2.25
+      ],
+      "raisedBlocks": [
+        0.6875,
+        0.4375,
+        0.0
+      ]
+    }
+  },
+  "wheelJoints": [
+    "FrontFar",
+    "FrontNear"
+  ],
+  "rearJoints": [],
+  "pressWheels": [
+    "Press1"
+  ],
+  "lidJoints": [
+    "LidMain"
+  ],
+  "liftJoints": [
+    "LiftMain"
+  ],
+  "feedShafts": [
+    "MeterMain"
+  ],
+  "restLiftY": 0.625,
+  "liftTravel": 0.25,
+  "showcaseFrames": 345,
+  "cycleWorkingFrames": [
+    165,
+    285
+  ],
+  "boundsRaised": [
+    [
+      -1.640625,
+      -0.004447,
+      -0.716875
+    ],
+    [
+      0.88113,
+      1.759375,
+      0.716875
+    ]
+  ],
+  "cuboids": 348,
+  "animatedNodes": 11,
+  "quads": 2086
+}

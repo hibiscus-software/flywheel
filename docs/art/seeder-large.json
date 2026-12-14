@@ -1,0 +1,379 @@
+{
+  "size": "large",
+  "rows": 5,
+  "workWidthBlocks": 5,
+  "transportWidthBlocks": 3,
+  "foldable": true,
+  "wheelRadius": 0.5,
+  "units": "blocks",
+  "nativeCenter": [
+    8,
+    0,
+    8
+  ],
+  "forward": "-X",
+  "up": "+Y",
+  "matchingEngineDrawpin": [
+    3.04717,
+    0.7511,
+    0.0
+  ],
+  "originRelativeToEngine": [
+    5.60967,
+    0,
+    0
+  ],
+  "attachments": {
+    "hitch": {
+      "owner": "Carrier",
+      "pointInOwnerUnits": [
+        -1.0,
+        0.25,
+        0.75
+      ],
+      "raisedBlocks": [
+        -2.5625,
+        0.7511,
+        0.0
+      ]
+    },
+    "frontfar": {
+      "owner": "FrontFar",
+      "pointInOwnerUnits": [
+        1.0,
+        1.0,
+        1.25
+      ],
+      "raisedBlocks": [
+        -1.0,
+        0.5,
+        -1.21875
+      ]
+    },
+    "rearfar": {
+      "owner": "RearFar",
+      "pointInOwnerUnits": [
+        0.75,
+        0.75,
+        1.5
+      ],
+      "raisedBlocks": [
+        0.625,
+        0.25,
+        -0.5
+      ]
+    },
+    "frontnear": {
+      "owner": "FrontNear",
+      "pointInOwnerUnits": [
+        1.0,
+        1.0,
+        1.25
+      ],
+      "raisedBlocks": [
+        -1.0,
+        0.5,
+        1.21875
+      ]
+    },
+    "rearnear": {
+      "owner": "RearNear",
+      "pointInOwnerUnits": [
+        0.75,
+        0.75,
+        1.5
+      ],
+      "raisedBlocks": [
+        0.625,
+        0.25,
+        0.5
+      ]
+    },
+    "fillmain": {
+      "owner": "Carrier",
+      "pointInOwnerUnits": [
+        40.0,
+        16.7324,
+        0.75
+      ],
+      "raisedBlocks": [
+        0.0,
+        1.78125,
+        0.0
+      ]
+    },
+    "outlet2": {
+      "owner": "LiftMain",
+      "pointInOwnerUnits": [
+        0.75,
+        -4.25,
+        -14.5
+      ],
+      "raisedBlocks": [
+        0.0625,
+        0.3125,
+        -1.0
+      ]
+    },
+    "soil2": {
+      "owner": "LiftMain",
+      "pointInOwnerUnits": [
+        1.25,
+        -5.25,
+        -14.5
+      ],
+      "raisedBlocks": [
+        0.09375,
+        0.25,
+        -1.0
+      ]
+    },
+    "press2": {
+      "owner": "Press2",
+      "pointInOwnerUnits": [
+        0.75,
+        0.75,
+        2.25
+      ],
+      "raisedBlocks": [
+        0.6875,
+        0.5,
+        -1.0
+      ]
+    },
+    "outlet3": {
+      "owner": "LiftMain",
+      "pointInOwnerUnits": [
+        0.75,
+        -4.25,
+        1.5
+      ],
+      "raisedBlocks": [
+        0.0625,
+        0.3125,
+        0.0
+      ]
+    },
+    "soil3": {
+      "owner": "LiftMain",
+      "pointInOwnerUnits": [
+        1.25,
+        -5.25,
+        1.5
+      ],
+      "raisedBlocks": [
+        0.09375,
+        0.25,
+        0.0
+      ]
+    },
+    "press3": {
+      "owner": "Press3",
+      "pointInOwnerUnits": [
+        0.75,
+        0.75,
+        2.25
+      ],
+      "raisedBlocks": [
+        0.6875,
+        0.5,
+        0.0
+      ]
+    },
+    "outlet4": {
+      "owner": "LiftMain",
+      "pointInOwnerUnits": [
+        0.75,
+        -4.25,
+        17.5
+      ],
+      "raisedBlocks": [
+        0.0625,
+        0.3125,
+        1.0
+      ]
+    },
+    "soil4": {
+      "owner": "LiftMain",
+      "pointInOwnerUnits": [
+        1.25,
+        -5.25,
+        17.5
+      ],
+      "raisedBlocks": [
+        0.09375,
+        0.25,
+        1.0
+      ]
+    },
+    "press4": {
+      "owner": "Press4",
+      "pointInOwnerUnits": [
+        0.75,
+        0.75,
+        2.25
+      ],
+      "raisedBlocks": [
+        0.6875,
+        0.5,
+        1.0
+      ]
+    },
+    "fillfar": {
+      "owner": "WingFar",
+      "pointInOwnerUnits": [
+        7.5,
+        14.5,
+        -8.25
+      ],
+      "raisedBlocks": [
+        0.0,
+        1.78125,
+        -2.0
+      ]
+    },
+    "outlet1": {
+      "owner": "LiftFar",
+      "pointInOwnerUnits": [
+        0.75,
+        -4.25,
+        1.5
+      ],
+      "raisedBlocks": [
+        0.0625,
+        0.3125,
+        -2.0
+      ]
+    },
+    "soil1": {
+      "owner": "LiftFar",
+      "pointInOwnerUnits": [
+        1.25,
+        -5.25,
+        1.5
+      ],
+      "raisedBlocks": [
+        0.09375,
+        0.25,
+        -2.0
+      ]
+    },
+    "press1": {
+      "owner": "Press1",
+      "pointInOwnerUnits": [
+        0.75,
+        0.75,
+        2.25
+      ],
+      "raisedBlocks": [
+        0.6875,
+        0.5,
+        -2.0
+      ]
+    },
+    "fillnear": {
+      "owner": "WingNear",
+      "pointInOwnerUnits": [
+        7.5,
+        14.5,
+        9.75
+      ],
+      "raisedBlocks": [
+        0.0,
+        1.78125,
+        2.0
+      ]
+    },
+    "outlet5": {
+      "owner": "LiftNear",
+      "pointInOwnerUnits": [
+        0.75,
+        -4.25,
+        1.5
+      ],
+      "raisedBlocks": [
+        0.0625,
+        0.3125,
+        2.0
+      ]
+    },
+    "soil5": {
+      "owner": "LiftNear",
+      "pointInOwnerUnits": [
+        1.25,
+        -5.25,
+        1.5
+      ],
+      "raisedBlocks": [
+        0.09375,
+        0.25,
+        2.0
+      ]
+    },
+    "press5": {
+      "owner": "Press5",
+      "pointInOwnerUnits": [
+        0.75,
+        0.75,
+        2.25
+      ],
+      "raisedBlocks": [
+        0.6875,
+        0.5,
+        2.0
+      ]
+    }
+  },
+  "wheelJoints": [
+    "FrontFar",
+    "FrontNear"
+  ],
+  "rearJoints": [
+    "RearFar",
+    "RearNear"
+  ],
+  "pressWheels": [
+    "Press2",
+    "Press3",
+    "Press4",
+    "Press1",
+    "Press5"
+  ],
+  "lidJoints": [
+    "LidMain",
+    "LidFar",
+    "LidNear"
+  ],
+  "liftJoints": [
+    "LiftMain",
+    "LiftFar",
+    "LiftNear"
+  ],
+  "feedShafts": [
+    "MeterMain",
+    "MeterFar",
+    "MeterNear"
+  ],
+  "restLiftY": 0.625,
+  "liftTravel": 0.25,
+  "showcaseFrames": 660,
+  "cycleWorkingFrames": [
+    165,
+    285
+  ],
+  "boundsRaised": [
+    [
+      -2.640625,
+      -0.005569,
+      -2.484375
+    ],
+    [
+      0.943069,
+      1.946875,
+      2.484375
+    ]
+  ],
+  "cuboids": 968,
+  "animatedNodes": 31,
+  "quads": 5710
+}

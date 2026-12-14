@@ -249,7 +249,7 @@ def main():
     args = [a for a in sys.argv[1:] if a != "--check"]
     shapes = Path(__file__).resolve().parent.parent / "Flywheel/assets/flywheel/shapes/entity"
     paths = args or [shapes / kind / f"{s}.json"
-                     for kind in ("tractionengine", "plow") for s in ("small", "medium", "large")]
+                     for kind in ("tractionengine", "plow", "seeder") for s in ("small", "medium", "large")]
     left = 0
     for p in paths:
         if check:

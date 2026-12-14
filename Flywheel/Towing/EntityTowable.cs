@@ -15,7 +15,11 @@ using Vintagestory.API.Server;
 namespace Flywheel.Towing;
 
 /// <summary>
-/// Base for anything a traction engine tows (plows now; drills, harvesters and carts later).
+/// Base for anything a traction engine tows (plows and seed drills now; harvesters and carts
+/// later). This is also the implement interface the engine and hotkeys use (the handoff's
+/// IImplement): <see cref="Model"/> (label), <see cref="StatusText"/>, <see cref="ToggleImplement"/>
+/// (lower and transport keys), <see cref="OpenImplementGui"/>, <see cref="WorkLoad"/> and
+/// <see cref="SpeedMult"/>, so nothing outside special-cases one kind of implement.
 /// Owns the hitch state, the trailer kinematics (<see cref="TowLink"/>), physics on/off and the
 /// lazy re-linking of a saved pair.
 ///
@@ -68,6 +72,17 @@ public abstract class EntityTowable : Entity, IRenderer, ITowConstraint
     /// <summary>Engine top speed multiplier while working.</summary>
     public virtual float SpeedMult => 1f;
 
+    /// <summary>Degrees the shape is turned so its front is +X (the kits' art faces −X: 180).</summary>
+    protected virtual float ModelYawOffsetDeg => 0f;
+
+    /// <summary>Server: the lower key (<paramref name="lower"/>) or the transport key, from the
+    /// driver's seat or the implement's own GUI. Implementations check their own rules and tell
+    /// <paramref name="by"/> when they refuse.</summary>
+    public abstract void ToggleImplement(bool lower, IServerPlayer by);
+
+    /// <summary>Both sides: open this implement's own GUI for <paramref name="player"/>, if it has one.</summary>
+    public virtual bool OpenImplementGui(EntityPlayer player) => false;
+
     public long TowedById => WatchedAttributes.GetLong(AttrTowedBy, 0);
     public bool IsHitched => TowedById != 0;
     /// <summary>The engine, once both ends are loaded and linked; null otherwise.</summary>
@@ -114,6 +129,57 @@ public abstract class EntityTowable : Entity, IRenderer, ITowConstraint
     }
 
     public void Dispose() { }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Shape, Shape> ShapeCache = new();
+
+    /// <summary>
+    /// Turn the model by <see cref="ModelYawOffsetDeg"/> with a pivot element, as the engines do
+    /// (<see cref="EngineShape"/>). Not the JSON <c>shape.rotateY</c>: the 1.22 renderer applies
+    /// that both when tesselating and in the model matrix, so 180 became 360 and the implement was
+    /// drawn back to front, its eye where the code puts the tail.
+    /// </summary>
+    protected override void OnTesselation(ref Shape entityShape, string shapePathForLogging, ref bool shapeIsCloned)
+    {
+        if (entityShape != null && ModelYawOffsetDeg != 0f)
+        {
+            Shape source = entityShape;
+            Shape prepared;
+            lock (ShapeCache)
+            {
+                if (!ShapeCache.TryGetValue(source, out prepared))
+                {
+                    prepared = source.Clone();
+                    EngineShape.AddYawPivot(prepared, ModelYawOffsetDeg);
+                    ShapeCache.Add(source, prepared);
+                }
+            }
+            entityShape = prepared;
+            shapeIsCloned = true;
+        }
+        base.OnTesselation(ref entityShape, shapePathForLogging, ref shapeIsCloned);
+    }
+
+    /// <summary>Warn when the client shape sets rotateY (see <see cref="OnTesselation"/>).</summary>
+    protected void WarnShapeRotation(EntityProperties properties)
+    {
+        float shapeRot = properties.Client?.Shape?.rotateY ?? 0f;
+        if (Math.Abs(shapeRot) > 0.01f)
+        {
+            Api.Logger.Warning("[Flywheel] {0}: shape rotateY {1} should be 0 (the 1.22 renderer applies it twice; " +
+                "modelYawOffsetDeg turns the model instead). It will be drawn turned from where it works.",
+                Code, shapeRot);
+        }
+    }
+
+    /// <summary>Whether a click at <paramref name="hitPosition"/> (as OnInteract gets it: relative to
+    /// our position) landed within <paramref name="radius"/> blocks of the hitch eye, horizontally.</summary>
+    protected bool NearEye(Vec3d hitPosition, double radius)
+    {
+        if (hitPosition == null) return false;
+        Vec3d eye = EyeWorld();
+        double hx = Pos.X + hitPosition.X, hz = Pos.Z + hitPosition.Z;
+        return (hx - eye.X) * (hx - eye.X) + (hz - eye.Z) * (hz - eye.Z) <= radius * radius;
+    }
 
     public override void OnGameTick(float dt)
     {

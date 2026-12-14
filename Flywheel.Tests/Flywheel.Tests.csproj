@@ -20,6 +20,10 @@
     <Compile Include="..\Flywheel\Plows\PlowState.cs" Link="Plows\PlowState.cs" />
     <Compile Include="..\Flywheel\Plows\PlowConfig.cs" Link="Plows\PlowConfig.cs" />
     <Compile Include="..\Flywheel\Plows\PlowDimensions.cs" Link="Plows\PlowDimensions.cs" />
+    <Compile Include="..\Flywheel\Seeders\SeederState.cs" Link="Seeders\SeederState.cs" />
+    <Compile Include="..\Flywheel\Seeders\SeedPlanter.cs" Link="Seeders\SeedPlanter.cs" />
+    <Compile Include="..\Flywheel\Seeders\SeederConfig.cs" Link="Seeders\SeederConfig.cs" />
+    <Compile Include="..\Flywheel\Seeders\SeederDimensions.cs" Link="Seeders\SeederDimensions.cs" />
   </ItemGroup>
 
   <ItemGroup>

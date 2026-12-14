@@ -3,7 +3,7 @@
 # licensed under the terms of the MIT license which can be found in the
 # root directory of this project.
 #
-"""Generate WalkableEntities collision profiles from the engine and plow shapes.
+"""Generate WalkableEntities collision profiles from the engine, plow and seed drill shapes.
 
 Vanilla Vintage Story has no solid player-vs-entity collision. The optional
 WalkableEntities mod adds it from per-entity box lists, read from
@@ -15,12 +15,12 @@ into boxes.
 Frame (from WalkableEntities' BoatAdapter.GetPose and the vanilla
 EntityShapeRenderer): a local point p sits at entity pos + RotY(yaw + 90deg) p,
 and the renderer draws shape point s (in pixels) at s/16 - (0.5, 0, 0.5) in
-that same rotated frame. EngineShape (engines) and EntityPlow.OnTesselation
-(plows) wrap the art in a yaw pivot that turns it modelYawOffsetDeg about
+that same rotated frame. EngineShape (engines) and EntityTowable.OnTesselation
+(plows, seed drills) wrap the art in a yaw pivot that turns it modelYawOffsetDeg about
 (8, 0, 8), so that turn is applied here too. Neither uses the JSON shape
 rotateY, which WalkableEntities would add to the pose.
 
-Profiles are static: a plow's is its raised, unfolded art pose.
+Profiles are static: an implement's is its raised, unfolded art pose.
 
 Usage: python tools/walk_profiles.py [--check]
 """
@@ -38,8 +38,9 @@ SIZES = ["small", "medium", "large"]
 KINDS = [
     ("tractionengine", "tractionengine", "Flywheel.Engine.EntityTractionEngine"),
     ("plow", "plow", "Flywheel.Plows.EntityPlow"),
+    ("seeder", "seeder", "Flywheel.Seeders.EntitySeeder"),
 ]
-YAW_OFFSET_DEG = 180.0  # modelYawOffsetDeg in entities/tractionengine.json and plow.json
+YAW_OFFSET_DEG = 180.0  # modelYawOffsetDeg in entities/tractionengine.json, plow.json and seeder.json
 CELL = 0.25             # grid step in blocks
 HEIGHT_STEP = 0.125     # heights rounded up to this
 MIN_COVER = 0.35        # fraction of a cell that must be covered to count

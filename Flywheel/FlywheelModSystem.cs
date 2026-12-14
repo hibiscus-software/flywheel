@@ -39,7 +39,7 @@ public class FlywheelSettings
 {
     /// <summary>Log boiler and drive state every tick, prefixed [Flywheel]. Noisy.</summary>
     public bool DebugLogging = false;
-    /// <summary>Run the plow self-test (see PlowSelfTest) a few seconds after the server starts,
+    /// <summary>Run the plow and seed drill self-test (see PlowSelfTest) a few seconds after the server starts,
     /// at the world spawn, and log PASS/FAIL. For development servers only: it builds and then
     /// removes a soil pad high in the sky.</summary>
     public bool DebugSelfTest = false;
@@ -79,6 +79,8 @@ public class FlywheelModSystem : ModSystem
         api.RegisterItemClass("ItemTractionEngine", typeof(ItemTractionEngine));
         api.RegisterEntity("EntityPlow", typeof(EntityPlow));
         api.RegisterItemClass("ItemPlow", typeof(ItemPlow));
+        api.RegisterEntity("EntitySeeder", typeof(Seeders.EntitySeeder));
+        api.RegisterItemClass("ItemSeeder", typeof(ItemSeeder));
         api.RegisterEntityBehaviorClass("flywheelsteam", typeof(Effects.SteamVehicle));
         // Lets a rider be re-seated on the engine after a save/load.
         api.RegisterMountable(TractionEngineSeat.MountableClass, EntityRideableSeat.GetMountable);
@@ -277,7 +279,7 @@ public class FlywheelModSystem : ModSystem
                 })
             .EndSubCommand()
             .BeginSubCommand("selftest")
-                .WithDescription("Plow self-test: builds a soil pad in the sky above you, plows it, checks the strip, cleans up")
+                .WithDescription("Plow and seed drill self-test: builds a soil pad in the sky above you, plows it, drills it, checks both, cleans up")
                 .RequiresPrivilege(Privilege.controlserver)
                 .HandleWith(args =>
                 {
@@ -285,7 +287,7 @@ public class FlywheelModSystem : ModSystem
                     Vec3d at = args.Caller.Entity.Pos.XYZ;
                     PlowSelfTest.Run(api, (int)at.X, (int)at.Z,
                         line => player?.SendMessage(GlobalConstants.GeneralChatGroup, line, EnumChatType.Notification));
-                    return TextCommandResult.Success("Plow self-test started; result in about 40 seconds.");
+                    return TextCommandResult.Success("Plow and drill self-test started; result in about 80 seconds.");
                 })
             .EndSubCommand();
     }

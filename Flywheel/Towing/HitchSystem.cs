@@ -35,12 +35,29 @@ public class ImplementPacket
     [ProtoMember(2)] public bool Lower;
 }
 
+/// <summary>Client to server: the driver pressed the implement GUI key.</summary>
+[ProtoContract]
+public class ImplementGuiPacket
+{
+    [ProtoMember(1)] public long EntityId;
+}
+
+/// <summary>Client to server: a button in an implement's own GUI (works on foot too).</summary>
+[ProtoContract]
+public class ImplementButtonPacket
+{
+    [ProtoMember(1)] public long ImplementId;
+    /// <summary>True = lower/raise, false = transport (fold).</summary>
+    [ProtoMember(2)] public bool Lower;
+}
+
 /// <summary>
 /// Hitching and implement controls. Hotkeys are client-side and only send packets; the server
 /// validates everything (seat, speed, range, angle, size, links, claims).
 ///
-/// Defaults: U hitch/unhitch, L lower/raise, K transport. The handoff's H and J clash with the
-/// vanilla handbook (H) and journal (J); K is free. All three can be rebound.
+/// Defaults: U hitch/unhitch, L lower/raise, K transport, O the towed implement's GUI (the seed
+/// drill's hopper). The handoffs' H and J clash with the vanilla handbook (H) and journal (J), and
+/// L was taken by lower, so the GUI went to O (I, O and P are the free letters). All can be rebound.
 /// </summary>
 public class HitchSystem : ModSystem
 {
@@ -48,6 +65,7 @@ public class HitchSystem : ModSystem
     public const string HitchHotkey = "flywheel.hitch";
     public const string LowerHotkey = "flywheel.implement.lower";
     public const string TransportHotkey = "flywheel.implement.transport";
+    public const string GuiHotkey = "flywheel.implement.gui";
 
     private const string ClankSound = "game:sounds/block/heavymetal-hit";
 
@@ -58,7 +76,9 @@ public class HitchSystem : ModSystem
     {
         api.Network.RegisterChannel(ChannelName)
             .RegisterMessageType<HitchPacket>()
-            .RegisterMessageType<ImplementPacket>();
+            .RegisterMessageType<ImplementPacket>()
+            .RegisterMessageType<ImplementGuiPacket>()
+            .RegisterMessageType<ImplementButtonPacket>();
     }
 
     // =====================================================================
@@ -74,6 +94,25 @@ public class HitchSystem : ModSystem
         api.Input.SetHotKeyHandler(LowerHotkey, _ => SendFromSeat(id => new ImplementPacket { EntityId = id, Lower = true }));
         api.Input.RegisterHotKey(TransportHotkey, Lang.Get("flywheel:hotkey-implement-transport"), GlKeys.K, HotkeyType.MovementControls);
         api.Input.SetHotKeyHandler(TransportHotkey, _ => SendFromSeat(id => new ImplementPacket { EntityId = id, Lower = false }));
+        api.Input.RegisterHotKey(GuiHotkey, Lang.Get("flywheel:hotkey-implement-gui"), GlKeys.O, HotkeyType.GUIOrOtherControls);
+        api.Input.SetHotKeyHandler(GuiHotkey, _ => OpenTowedGui());
+    }
+
+    /// <summary>From an engine's seat: open the towed implement's GUI (both sides, as the boiler).</summary>
+    private bool OpenTowedGui()
+    {
+        EntityPlayer self = capi.World.Player?.Entity;
+        if (self?.MountedOn?.Entity is not EntityTractionEngine engine) return false;
+        if (engine.Towed is not EntityTowable implement) return false;
+        capi.Network.GetChannel(ChannelName).SendPacket(new ImplementGuiPacket { EntityId = engine.EntityId });
+        implement.OpenImplementGui(self);
+        return true;
+    }
+
+    /// <summary>A button in an implement's GUI.</summary>
+    public void SendButton(EntityTowable implement, bool lower)
+    {
+        capi?.Network.GetChannel(ChannelName).SendPacket(new ImplementButtonPacket { ImplementId = implement.EntityId, Lower = lower });
     }
 
     /// <summary>Only from the driving seat of an engine; anywhere else the key is left alone.</summary>
@@ -94,7 +133,9 @@ public class HitchSystem : ModSystem
         sapi = api;
         api.Network.GetChannel(ChannelName)
             .SetMessageHandler<HitchPacket>(OnHitchPacket)
-            .SetMessageHandler<ImplementPacket>(OnImplementPacket);
+            .SetMessageHandler<ImplementPacket>(OnImplementPacket)
+            .SetMessageHandler<ImplementGuiPacket>(OnImplementGuiPacket)
+            .SetMessageHandler<ImplementButtonPacket>(OnImplementButtonPacket);
     }
 
     private EntityTractionEngine DrivenEngine(IServerPlayer player, long entityId)
@@ -122,12 +163,29 @@ public class HitchSystem : ModSystem
     {
         EntityTractionEngine engine = DrivenEngine(player, packet.EntityId);
         if (engine == null) return;
-        if (engine.Towed is not EntityPlow plow)
+        if (engine.Towed is not EntityTowable implement)
         {
             player.SendIngameError("flywheel-no-implement", Lang.Get("flywheel:msg-no-implement"));
             return;
         }
-        plow.Toggle(packet.Lower, player);
+        implement.ToggleImplement(packet.Lower, player);
+    }
+
+    private void OnImplementGuiPacket(IServerPlayer player, ImplementGuiPacket packet)
+    {
+        if (sapi.World.GetEntityById(packet.EntityId) is not EntityTractionEngine engine) return;
+        if (player.Entity?.MountedOn?.Entity != engine) return; // riders only; on foot it's sneak + right-click
+        (engine.Towed as EntityTowable)?.OpenImplementGui(player.Entity);
+    }
+
+    /// <summary>GUI buttons: from the towing engine's seat or within the implement's GUI range.</summary>
+    private void OnImplementButtonPacket(IServerPlayer player, ImplementButtonPacket packet)
+    {
+        if (sapi.World.GetEntityById(packet.ImplementId) is not EntityTowable implement || !implement.Alive) return;
+        bool riding = implement.Tractor != null && player.Entity?.MountedOn?.Entity == implement.Tractor;
+        // The GUI closes past 6 blocks from the implement's origin; allow a little lag on top.
+        if (!riding && (player.Entity == null || player.Entity.Pos.XYZ.DistanceTo(implement.Pos.XYZ) > 8)) return;
+        implement.ToggleImplement(packet.Lower, player);
     }
 
     /// <summary>Sneak + right-click on an implement: the same toggle, for hitching by hand.</summary>

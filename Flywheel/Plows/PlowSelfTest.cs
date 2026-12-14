@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Flywheel.Engine;
+using Flywheel.Seeders;
 using Flywheel.Towing;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
@@ -18,16 +19,22 @@ using Vintagestory.API.Server;
 namespace Flywheel.Plows;
 
 /// <summary>
-/// Server self-test for the plow (ModConfig <c>debugSelfTest</c>, or <c>/flywheel selftest</c>):
+/// Server self-test for the plow and seed drill (ModConfig <c>debugSelfTest</c>, or <c>/flywheel selftest</c>):
 /// on a flat grass-soil pad high in the sky, spawn a medium engine and plow, hitch them, lower
 /// the plow, drive straight for 20 seconds, then check that a 3-block-wide strip of farmland lies
-/// behind and nothing outside it changed. Cleans up after itself and logs the result.
+/// behind and nothing outside it changed. Then the seed drill: swap the plow for a medium drill,
+/// put 64 flax seeds in its hopper, lower it and drive the same 20 seconds along the strip; check
+/// that three rows of stage-1 crops stand on it, that exactly one seed went per crop (64 seeds run
+/// out partway, so it also checks running dry), and that nothing was planted off the farmland.
+/// Cleans up after itself and logs the result.
 /// </summary>
 public sealed class PlowSelfTest
 {
     private const string Size = "medium";
     private const int HalfWidth = 4, Ahead = 60, Behind = 10;
     private const float DriveSeconds = 20f;
+    private const string SeedCode = "game:seeds-flax";
+    private const int SeedLoad = 64;
 
     private readonly ICoreServerAPI api;
     private readonly Action<string> report;
@@ -37,7 +44,9 @@ public sealed class PlowSelfTest
     private int stage;
     private EntityTractionEngine engine;
     private EntityPlow plow;
+    private EntitySeeder drill;
     private double driveStartZ, driveEndZ;
+    private string plowDetail;
 
     private PlowSelfTest(ICoreServerAPI api, int x, int z, Action<string> report)
     {
@@ -120,7 +129,34 @@ public sealed class PlowSelfTest
                     if (Math.Abs(engine.Drive.Speed) > 0.01f && clock < 15f) break;
                     engine.DebugInput = null;
                     driveEndZ = plow.Pos.Z;
-                    Check();
+                    if (Check()) { SwapToDrill(); stage = 5; clock = 0; }
+                    break;
+                case 5: // let the drill initialise, then hitch and lower
+                    if (clock < 1f) break;
+                    if (!HitchIt(drill)) return;
+                    drill.SelfTestSower = true;
+                    drill.SetTarget(SeederTarget.Sow);
+                    stage = 6; clock = 0;
+                    break;
+                case 6: // the openers take 1.5 s
+                    if (clock < 2f) break;
+                    if (!drill.Mechanism.AtSowPose) { Finish(false, $"drill not down: {drill.DescribeState()}"); return; }
+                    engine.DebugInput = new DriveInput { Forward = true };
+                    stage = 7; clock = 0;
+                    break;
+                case 7: // drive along the strip
+                    if ((int)(clock - dt) != (int)clock)
+                    {
+                        FlywheelModSystem.Debug(api, "self-test drill t={0:0}s; {1}", clock, drill.DescribeState());
+                    }
+                    if (clock < DriveSeconds) break;
+                    engine.DebugInput = new DriveInput();
+                    stage = 8; clock = 0;
+                    break;
+                case 8:
+                    if (Math.Abs(engine.Drive.Speed) > 0.01f && clock < 15f) break;
+                    engine.DebugInput = null;
+                    CheckDrill();
                     break;
             }
         }
@@ -176,7 +212,9 @@ public sealed class PlowSelfTest
         api.World.SpawnEntity(plow);
     }
 
-    private bool HitchIt()
+    private bool HitchIt() => HitchIt(plow);
+
+    private bool HitchIt(EntityTowable plow)
     {
         // Put the eye on the pin first, then run the same rules a player's hitch runs.
         var (lx, ly, lz) = engine.DrawpinLocal;
@@ -202,7 +240,8 @@ public sealed class PlowSelfTest
         return true;
     }
 
-    private void Check()
+    /// <summary>The plow strip; false (and the test finished) if it failed.</summary>
+    private bool Check()
     {
         IBlockAccessor ba = api.World.BlockAccessor;
         var farmland = new List<(int x, int z)>();
@@ -240,25 +279,91 @@ public sealed class PlowSelfTest
             pass = stray == 0 && changed == 0 && gaps == 0 && rows >= 10;
             detail = $"{rows} full rows checked (z {zMin}..{zMax}), {gaps} gaps, {stray} stray farmland, {changed} other changes";
         }
-        Finish(pass, $"{detail}; plow moved {driveStartZ - driveEndZ:0.0} blocks, tilled {plow.TilledCount}; {engine.DescribeState()}");
+        plowDetail = $"plow: {detail}; moved {driveStartZ - driveEndZ:0.0} blocks, tilled {plow.TilledCount}";
+        if (!pass) Finish(false, $"{plowDetail}; {engine.DescribeState()}");
+        return pass;
+    }
+
+    /// <summary>Unhitch and remove the plow, put the engine back at the start, spawn a medium drill
+    /// behind it with <see cref="SeedLoad"/> flax seeds in the hopper.</summary>
+    private void SwapToDrill()
+    {
+        plow.Unhitch();
+        plow.Die(EnumDespawnReason.Removed);
+        plow = null;
+        engine.TeleportToDouble(x0 + 0.5, y0 + 1, z0 + 0.5);
+        engine.Pos.Yaw = 0f;
+
+        EntityProperties type = api.World.GetEntityType(new AssetLocation(FlywheelModSystem.Domain, "seeder-" + Size));
+        drill = (EntitySeeder)api.World.ClassRegistry.CreateEntity(type);
+        drill.Pos.SetPos(x0 + 0.5, y0 + 1, z0 + 4.5);
+        drill.Pos.Yaw = 0f;
+        drill.AlwaysActive = true;
+        Item seeds = api.World.GetItem(new AssetLocation(SeedCode));
+        if (seeds == null) throw new InvalidOperationException("no item " + SeedCode);
+        var hopper = new HopperInventory(4, 0, api);
+        hopper[0].Itemstack = new ItemStack(seeds, SeedLoad);
+        var tree = new Vintagestory.API.Datastructures.TreeAttribute();
+        hopper.ToTreeAttributes(tree);
+        drill.WatchedAttributes[EntitySeeder.AttrHopper] = tree;
+        api.World.SpawnEntity(drill);
+    }
+
+    /// <summary>Rows of stage-1 flax on the strip, one seed per crop, nothing off the farmland.</summary>
+    private void CheckDrill()
+    {
+        IBlockAccessor ba = api.World.BlockAccessor;
+        var crops = new HashSet<(int x, int z)>();
+        int offFarmland = 0, wrongStage = 0;
+        var pos = new BlockPos(0, 0, 0, 0);
+        for (int x = x0 - HalfWidth; x <= x0 + HalfWidth; x++)
+        for (int z = z0 - Ahead; z <= z0 + Behind; z++)
+        {
+            pos.Set(x, y0 + 1, z);
+            Block block = ba.GetBlock(pos);
+            if (block.CropProps == null) continue;
+            crops.Add((x, z));
+            if (block.Code.Path != "crop-flax-1") wrongStage++;
+            pos.Set(x, y0, z);
+            if (!(ba.GetBlock(pos).Code?.Path ?? "").StartsWith("farmland")) offFarmland++;
+        }
+
+        int left = drill.Inv.SeedCount;
+        int used = SeedLoad - left;
+        int fullRows = 0, stray = crops.Count(c => Math.Abs(c.x - x0) > 1);
+        if (crops.Count > 0)
+        {
+            int zMin = crops.Min(c => c.z), zMax = crops.Max(c => c.z);
+            for (int z = zMin; z <= zMax; z++)
+            {
+                if (crops.Contains((x0 - 1, z)) && crops.Contains((x0, z)) && crops.Contains((x0 + 1, z))) fullRows++;
+            }
+        }
+        bool pass = crops.Count > 0 && used == crops.Count && used == drill.PlantedCount
+            && offFarmland == 0 && wrongStage == 0 && stray == 0 && fullRows >= 10;
+        string detail = $"drill: {crops.Count} crops in {fullRows} full rows, {used} seeds used ({left} left), " +
+            $"planted count {drill.PlantedCount}, {offFarmland} off farmland, {stray} outside the strip, {wrongStage} not stage 1";
+        Finish(pass, $"{plowDetail}; {detail}; {engine.DescribeState()}");
     }
 
     private void Finish(bool pass, string detail)
     {
         api.Event.UnregisterGameTickListener(listener);
-        string line = $"[Flywheel] Plow self-test {(pass ? "PASS" : "FAIL")}: {detail}";
+        string line = $"[Flywheel] Plow and drill self-test {(pass ? "PASS" : "FAIL")}: {detail}";
         if (pass) api.Logger.Notification(line); else api.Logger.Error(line);
         report?.Invoke(line);
         try
         {
             if (plow != null && plow.IsHitched) plow.Unhitch();
             plow?.Die(EnumDespawnReason.Removed);
+            if (drill != null && drill.IsHitched) drill.Unhitch();
+            drill?.Die(EnumDespawnReason.Removed);
             engine?.Die(EnumDespawnReason.Removed);
             ClearPad();
         }
         catch (Exception e)
         {
-            api.Logger.Error("[Flywheel] Plow self-test cleanup failed: {0}", e.Message);
+            api.Logger.Error("[Flywheel] Self-test cleanup failed: {0}", e.Message);
         }
     }
 }

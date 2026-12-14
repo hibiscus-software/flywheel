@@ -165,4 +165,28 @@ Useful: `/flywheel info` (shows the towed plow and its articulation), `/flywheel
 | Save and reload while hitched: the pair re-links and drives on. Repeat with the pair across a chunk border | ☐ | ☐ |
 | Spectator B sees the plow follow A's engine smoothly, with no yaw jitter in turns | — | ☐ |
 | A late joiner sees a folded P-5 already folded and a lowered plow already lowered | — | ☐ |
-| `/flywheel selftest` logs `Plow self-test PASS` | ☐ | ☐ |
+| `/flywheel selftest` logs `Plow and drill self-test PASS` | ☐ | ☐ |
+
+## M6. Seed drills
+
+| Check | SP | DS |
+|---|---|---|
+| Creative shows Small / Medium / Large (Folding) Seed Drill; each crafts from iron plates, planks and a chest | ☐ | ☐ |
+| Each drill places (eye toward you), hitches to its matching engine (`U`), and trails straight with the wheels rolling at ground speed | ☐ | ☐ |
+| No flickering faces on the drills | ☐ | ☐ |
+| Sneak + right-click on foot (away from the eye) opens "Seed hopper · S-3"; the lids open while parked and close when the GUI closes or the engine moves | ☐ | ☐ |
+| Sneak + right-click at the eye hitches / unhitches instead | ☐ | ☐ |
+| Holding seeds and right-clicking pours them in; a second seed type is refused ("Hopper holds Flax: empty it first."); non-seeds can't go in any slot | ☐ | ☐ |
+| The grain level in the boxes rises and falls with the count; a thin layer shows when empty | ☐ | ☐ |
+| The GUI shows the seed, count, fill bar, "Sows about N blocks of R rows" and the state; the S-5 shows Near / Main / Far boxes | ☐ | ☐ |
+| `O` from the engine seat opens the towed drill's hopper | ☐ | ☐ |
+| `L` lowers: lids close first if open, then the openers lower over 1.5 s. Driving forward over farmland plants one crop per row cell; the feed shaft and press wheels turn only while sowing | ☐ | ☐ |
+| Reversing or stopping plants nothing; grass, sand and claimed farmland are untouched and cost no seed | ☐ | ☐ |
+| Running out: the drill stays down, shows "S-3: hopper empty", stops planting | ☐ | ☐ |
+| S-5, `K` from sowing: raises, then folds to 3 wide; `K` again unfolds; `L` from folded unfolds then lowers. The GUI buttons do the same; folding while moving is refused | ☐ | ☐ |
+| Plowing then drilling: the S-3 plants all of the P-3's 3-wide strip | ☐ | ☐ |
+| The engine slows a little (×0.9) and uses a bit more water while sowing; hover info reads e.g. `S-3 · Sowing · Flax seeds · 212 seeds` | ☐ | ☐ |
+| Sneak + left-click picks up a parked, unhitched drill with its seed (item tooltip shows it); placing it again restores the hopper | ☐ | ☐ |
+| Save and reload while hitched with a part-full hopper: the pair re-links, contents and grain level intact | ☐ | ☐ |
+| With WalkableEntities: players can't walk through the drills | ☐ | ☐ |
+| Spectator B sees the lids, lift, fold and grain level correctly; a late joiner sees a folded S-5 already folded | — | ☐ |

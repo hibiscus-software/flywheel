@@ -104,13 +104,7 @@ public class EntityPlow : EntityTowable
 
         base.Initialize(properties, api, inChunkIndex3d);
 
-        float shapeRot = properties.Client?.Shape?.rotateY ?? 0f;
-        if (Math.Abs(shapeRot) > 0.01f)
-        {
-            api.Logger.Warning("[Flywheel] {0}: shape rotateY {1} should be 0 (the 1.22 renderer applies it twice; " +
-                "modelYawOffsetDeg turns the model instead). The plow will be drawn turned from where it works.",
-                Code, shapeRot);
-        }
+        WarnShapeRotation(properties);
 
         if (capi != null)
         {
@@ -123,34 +117,7 @@ public class EntityPlow : EntityTowable
         UpdateSelectionBox();
     }
 
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Shape, Shape> ShapeCache = new();
-
-    /// <summary>
-    /// Turn the model by <see cref="PlowConfig.ModelYawOffsetDeg"/> with a pivot element, as the
-    /// engines do (<see cref="Flywheel.Engine.EngineShape"/>). Not the JSON <c>shape.rotateY</c>:
-    /// the 1.22 renderer applies that both when tesselating and in the model matrix, so 180
-    /// became 360 and the plow was drawn back to front: its eye where the code puts the tail.
-    /// </summary>
-    protected override void OnTesselation(ref Shape entityShape, string shapePathForLogging, ref bool shapeIsCloned)
-    {
-        if (entityShape != null && Config.ModelYawOffsetDeg != 0f)
-        {
-            Shape source = entityShape;
-            Shape prepared;
-            lock (ShapeCache)
-            {
-                if (!ShapeCache.TryGetValue(source, out prepared))
-                {
-                    prepared = source.Clone();
-                    Flywheel.Engine.EngineShape.AddYawPivot(prepared, Config.ModelYawOffsetDeg);
-                    ShapeCache.Add(source, prepared);
-                }
-            }
-            entityShape = prepared;
-            shapeIsCloned = true;
-        }
-        base.OnTesselation(ref entityShape, shapePathForLogging, ref shapeIsCloned);
-    }
+    protected override float ModelYawOffsetDeg => Config.ModelYawOffsetDeg;
 
     private void Reconcile() =>
         Lift.Reconcile(WatchedAttributes.GetDouble(AttrDepth, Lift.Depth), WatchedAttributes.GetDouble(AttrWinding, Lift.Winding));
@@ -218,7 +185,7 @@ public class EntityPlow : EntityTowable
     }
 
     /// <summary>Server: the driver's lower (true) or transport (false) key.</summary>
-    public void Toggle(bool lower, IServerPlayer player)
+    public override void ToggleImplement(bool lower, IServerPlayer player)
     {
         PlowTarget next = lower ? Lift.NextForLower() : Lift.NextForTransport();
         Lift.Target = next;
