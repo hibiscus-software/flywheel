@@ -188,7 +188,11 @@ public abstract class EntityTowable : Entity, IRenderer, ITowConstraint
         if (sapi != null)
         {
             if (Tractor != null) TowStep(dt);
-            else if (!IsHitched && OnGround) { Pos.Motion.X = 0; Pos.Motion.Z = 0; } // parked: don't slide
+            else if (!IsHitched)
+            {
+                Unstick();
+                if (OnGround) { Pos.Motion.X = 0; Pos.Motion.Z = 0; } // parked: don't slide
+            }
             OnServerTick(dt);
         }
         else
@@ -315,6 +319,36 @@ public abstract class EntityTowable : Entity, IRenderer, ITowConstraint
         WatchedAttributes.SetLong(AttrTowedBy, 0);
         Unlink();
         Pos.Motion.Set(0, 0, 0);
+        Unstick();
+    }
+
+    /// <summary>Highest an embedded implement is lifted in one go, blocks.</summary>
+    private const double MaxUnstick = 2.0;
+    private const double UnstickStep = 1.0 / 16;
+
+    /// <summary>
+    /// Server: lift an unhitched implement out of terrain its collision box overlaps. Hitched, it
+    /// rides at the drawpin's height, which is the engine's: on 15/16-tall farmland, or with the
+    /// engine on higher ground, that leaves the box a little inside the soil when it's let go, and
+    /// vanilla collision never pushes an entity out of a block it already overlaps, so gravity took
+    /// it straight down through the ground. Also frees implements that sank before this fix.
+    /// </summary>
+    protected void Unstick()
+    {
+        if (CollisionBox == null) return;
+        var tester = World.CollisionTester;
+        IBlockAccessor ba = World.BlockAccessor;
+        var at = new Vec3d(Pos.X, Pos.Y, Pos.Z);
+        if (!tester.IsColliding(ba, CollisionBox, at, false)) return;
+        for (double lift = UnstickStep; lift <= MaxUnstick + 1e-9; lift += UnstickStep)
+        {
+            at.Y = Pos.Y + lift;
+            if (tester.IsColliding(ba, CollisionBox, at, false)) continue;
+            Pos.Y = at.Y;
+            Pos.Motion.Y = 0;
+            PositionBeforeFalling.Set(Pos.X, Pos.Y, Pos.Z);
+            return;
+        }
     }
 
     /// <summary>Hitched implements ride the pin: no gravity, no collisions of their own.</summary>

@@ -129,7 +129,22 @@ public sealed class PlowSelfTest
                     if (Math.Abs(engine.Drive.Speed) > 0.01f && clock < 15f) break;
                     engine.DebugInput = null;
                     driveEndZ = plow.Pos.Z;
-                    if (Check()) { SwapToDrill(); stage = 5; clock = 0; }
+                    if (!Check()) break;
+                    // Let it go buried half a block in the ground it just tilled: it must climb out,
+                    // not fall through (the 0.3.0 "unhitched plow sinks into the ground" bug).
+                    plow.Unhitch();
+                    plow.Pos.Y -= 0.5;
+                    stage = 9; clock = 0;
+                    break;
+                case 9:
+                    if (clock < 2f) break;
+                    if (plow.Pos.Y < y0 + 0.9)
+                    {
+                        Finish(false, $"{plowDetail}; unhitched plow sank to y {plow.Pos.Y - y0:0.00} above the pad");
+                        return;
+                    }
+                    plowDetail += $"; unhitched plow rests at y {plow.Pos.Y - y0:0.00}";
+                    SwapToDrill(); stage = 5; clock = 0;
                     break;
                 case 5: // let the drill initialise, then hitch and lower
                     if (clock < 1f) break;
@@ -288,7 +303,7 @@ public sealed class PlowSelfTest
     /// behind it with <see cref="SeedLoad"/> flax seeds in the hopper.</summary>
     private void SwapToDrill()
     {
-        plow.Unhitch();
+        if (plow.IsHitched) plow.Unhitch();
         plow.Die(EnumDespawnReason.Removed);
         plow = null;
         engine.TeleportToDouble(x0 + 0.5, y0 + 1, z0 + 0.5);
